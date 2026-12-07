@@ -167,11 +167,11 @@ function duplexSlots(ports: number[], equipment: boolean, bFirst = false): RawSl
     // Cassette front: A above B, so A (odd fibre) lines up with the lower MPO
     // position and a straight cassette draws straight. Equipment: Tx (B)
     // above Rx (A), so a standard A-to-B cord draws straight and an A-to-A
-    // cord shows its flip. A module that prints B first (1 = TX1 on B) draws
-    // B above A so its numbers read 1, 2, 3 … in order; its equipment then
-    // shows Rx (A) above Tx (B), so a standard cord still draws straight.
-    const aFirst = equipment === bFirst;
-    const order = aFirst ? (['A', 'B'] as const) : (['B', 'A'] as const);
+    // cord shows its flip. Each part is drawn from its own definition only:
+    // a module that prints B first (1 = TX1 on B) draws B above A so its
+    // numbers read 1, 2, 3 … in order, and the equipment stays Tx above Rx.
+    // A cord then crosses wherever its two ends sit in different rows.
+    const order = equipment || bFirst ? (['B', 'A'] as const) : (['A', 'B'] as const);
     order.forEach((pos, j) => {
       out.push({
         key: `${port}${pos}`,
@@ -226,7 +226,7 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
         { kind: 'front', dist: dFront, slots: duplexSlots(ports, false, end.def.bFirst), labelOut: false },
       );
       // Nothing plugged in: just the module.
-      if (!end.bare) st.push({ kind: 'equipment', dist: dEq, slots: duplexSlots(patched, true, end.def.bFirst), labelOut: true });
+      if (!end.bare) st.push({ kind: 'equipment', dist: dEq, slots: duplexSlots(patched, true), labelOut: true });
       const cord = end.cordFor(patched[0] ?? 1);
       const eqLabel = patched.length > 1 && !end.equipment.generic ? `${end.equipment.label} × ${patched.length}` : end.equipment.label;
       bx.push(
