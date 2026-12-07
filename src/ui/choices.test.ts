@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
 import { presets } from '../data/presets';
 import { evaluateLink } from '../engine';
-import { applyChoice, cordsFor, opticGroups, opticMisfit, pickableCassettes, pickableEquipment, pickableMpoOptics, pickableOptics, selectedId } from './choices';
+import { applyChoice, cordsFor, genericMpoFor, opticGroups, opticMisfit, pickableCassettes, pickableEquipment, pickableMpoOptics, pickableOptics, selectedId } from './choices';
 
 const methodA = presets.find((p) => p.id === 'method-a')!.config;
 
@@ -82,5 +82,26 @@ describe('shared optic list', () => {
     expect(opticMisfit(sr, 'end')).toMatch(/needs a module/);
     expect(opticMisfit(sr4, 'panel')).toBeUndefined();
     expect(opticMisfit(sr, 'panel')).toMatch(/MPO patch cord/);
+  });
+});
+
+describe('equipment port straight on the cable', () => {
+  it('the End card offers the generic MPO port sized to the cable, and the link evaluates', () => {
+    const port = genericMpoFor(catalog, methodA.cable.trunk)!;
+    expect(port.generic).toBe(true);
+    const next = applyChoice(catalog, methodA, { what: 'part', side: 'left' }, port.id);
+    expect(next.left).toMatchObject({ kind: 'mpoOptic', optic: port.id });
+    expect(selectedId(next, { what: 'part', side: 'left' })).toBe(port.id);
+    expect(() => evaluateLink(next, catalog)).not.toThrow();
+  });
+
+  it('follows the cable when the cable changes size', () => {
+    const port = genericMpoFor(catalog, methodA.cable.trunk)!;
+    const withPort = applyChoice(catalog, methodA, { what: 'part', side: 'left' }, port.id);
+    for (const t of catalog.trunks) {
+      const next = applyChoice(catalog, withPort, { what: 'trunk' }, t.id);
+      const want = genericMpoFor(catalog, t.id);
+      if (want && next.left.kind === 'mpoOptic') expect(next.left.optic).toBe(want.id);
+    }
   });
 });
