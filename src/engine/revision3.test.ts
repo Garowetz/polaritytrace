@@ -15,43 +15,44 @@ function both(o: EndConfig, cable: typeof A, k: EndConfig): LinkConfig[] {
 }
 
 describe('§3-1 breakout: SR4 → trunk → cassette → duplex cord → duplex optic', () => {
-  it('BO-01: Type B trunk, U1, A-to-B → FAIL (Tx→Tx)', () => {
+  // Owner's rule (2026-12-07): LC latch up, connector 1 on the left = Position B.
+  // Universal cassettes therefore break out with standard A-to-B cords.
+  it('BO-01: Type B trunk, U1, A-to-B → PASS, no notes', () => {
     for (const cfg of both(SR4, B, u('cas-u1-12', 'lc-ab'))) {
-      const r = run(cfg);
-      expect(r.verdict).toBe('FAIL');
-      expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-tx']));
-    }
-  });
-
-  it('BO-02: Type B trunk, U1, A-to-A → PASS (note: non-standard cord)', () => {
-    for (const cfg of both(SR4, B, u('cas-u1-12', 'lc-aa'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('PASS');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-rx']));
-      expect(codes(r)).toContain('non-standard-cord');
+      expect(codes(r)).not.toContain('non-standard-cord');
       expect(codes(r)).not.toContain('mixed-method');
     }
   });
 
-  it('BO-03: Type B trunk, U2, A-to-B → FAIL (Tx→Tx)', () => {
-    for (const cfg of both(SR4, B, u('cas-u2-12', 'lc-ab'))) {
+  it('BO-02: Type B trunk, U1, A-to-A → FAIL (Tx→Tx)', () => {
+    for (const cfg of both(SR4, B, u('cas-u1-12', 'lc-aa'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('FAIL');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-tx']));
     }
   });
 
-  it('BO-04: Type B trunk, U2, A-to-A → PASS (note: non-standard cord)', () => {
-    for (const cfg of both(SR4, B, u('cas-u2-12', 'lc-aa'))) {
+  it('BO-03: Type B trunk, U2, A-to-B → PASS', () => {
+    for (const cfg of both(SR4, B, u('cas-u2-12', 'lc-ab'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('PASS');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-rx']));
-      expect(codes(r)).toContain('non-standard-cord');
     }
   });
 
-  it('BO-05: Type A trunk, U1, A-to-B → PASS + WARN (mixed method)', () => {
-    for (const cfg of both(SR4, A, u('cas-u1-12', 'lc-ab'))) {
+  it('BO-04: Type B trunk, U2, A-to-A → FAIL (Tx→Tx)', () => {
+    for (const cfg of both(SR4, B, u('cas-u2-12', 'lc-aa'))) {
+      const r = run(cfg);
+      expect(r.verdict).toBe('FAIL');
+      expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-tx']));
+    }
+  });
+
+  it('BO-05: Type A trunk, U1, A-to-A → PASS + WARN (mixed method)', () => {
+    for (const cfg of both(SR4, A, u('cas-u1-12', 'lc-aa'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('WARN');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-rx']));
@@ -59,17 +60,17 @@ describe('§3-1 breakout: SR4 → trunk → cassette → duplex cord → duplex 
     }
   });
 
-  it('BO-06: Type A trunk, U2, A-to-B → PASS + WARN (mixed method)', () => {
-    for (const cfg of both(SR4, A, u('cas-u2-12', 'lc-ab'))) {
+  it('BO-06: Type A trunk, U2, A-to-A → PASS + WARN (mixed method)', () => {
+    for (const cfg of both(SR4, A, u('cas-u2-12', 'lc-aa'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('WARN');
       expect(codes(r)).toContain('mixed-method');
     }
   });
 
-  it('BO-07: Type A trunk, U1/U2, A-to-A → FAIL', () => {
+  it('BO-07: Type A trunk, U1/U2, A-to-B → FAIL', () => {
     for (const id of ['cas-u1-12', 'cas-u2-12']) {
-      for (const cfg of both(SR4, A, u(id, 'lc-aa'))) expect(run(cfg).verdict, id).toBe('FAIL');
+      for (const cfg of both(SR4, A, u(id, 'lc-ab'))) expect(run(cfg).verdict, id).toBe('FAIL');
     }
   });
 
@@ -89,10 +90,10 @@ describe('§3-1 breakout: SR4 → trunk → cassette → duplex cord → duplex 
 
   it('BO-09: in every PASS case lane k ↔ port k and ports 5–6 are dark', () => {
     const passing = [
-      ...both(SR4, B, u('cas-u1-12', 'lc-aa')),
-      ...both(SR4, B, u('cas-u2-12', 'lc-aa')),
-      ...both(SR4, A, u('cas-u1-12', 'lc-ab')),
-      ...both(SR4, A, u('cas-u2-12', 'lc-ab')),
+      ...both(SR4, B, u('cas-u1-12', 'lc-ab')),
+      ...both(SR4, B, u('cas-u2-12', 'lc-ab')),
+      ...both(SR4, A, u('cas-u1-12', 'lc-aa')),
+      ...both(SR4, A, u('cas-u2-12', 'lc-aa')),
     ];
     for (const cfg of passing) {
       const r = run(cfg);
@@ -101,19 +102,28 @@ describe('§3-1 breakout: SR4 → trunk → cassette → duplex cord → duplex 
     }
   });
 
-  it('BO-02 trace matches §3-1 case (a)(i) step by step', () => {
-    const r = run(link(SR4, B, u('cas-u1-12', 'lc-aa')));
+  it('BO-01 trace: lane k Tx reaches port k connector 2k−1 (left, B), then the cord takes it to the optic Rx', () => {
+    const r = run(link(SR4, B, u('cas-u1-12', 'lc-ab')));
     const lane2 = r.channels[1];
     expect(lane2.forward.hops).toEqual([
       { at: 'optic', side: 'left', pos: 2, role: 'tx', lane: 2 },
       { at: 'trunk', side: 'left', pos: 11 }, // R k → P 13 − k
       { at: 'trunk', side: 'right', pos: 2 }, // Type B trunk
       { at: 'internal', side: 'right', pos: 2 }, // Type A rear adapter
-      { at: 'front', side: 'right', port: 2, pos: 'A', slot: 2 }, // U1: port k, Position A
-      { at: 'equipment', side: 'right', port: 2, pos: 'A', role: 'rx' }, // A-to-A → optic A = Rx
+      { at: 'front', side: 'right', port: 2, pos: 'B', slot: 2 }, // U1: MPO k on port k, left connector (B)
+      { at: 'equipment', side: 'right', port: 2, pos: 'A', role: 'rx' }, // A-to-B → optic A = Rx (right)
     ]);
-    // Return: far optic Tx (B) → cassette B = I 13 − k → … → SR4 Rx lane k.
     expect(lane2.back.arrival).toEqual({ kind: 'optic', side: 'left', pos: 11, role: 'rx', lane: 2 });
+  });
+
+  it('the owner\'s 8F distribution module = U1 8F: SR4 over a Type B 8F trunk works with A-to-B and fails with A-to-A', () => {
+    const B8 = { trunk: 'trunk-b-8', ...MM };
+    for (const cfg of both(SR4, B8, u('cas-u1-8', 'lc-ab'))) {
+      const r = run(cfg);
+      expect(r.verdict).toBe('PASS');
+      expect(r.channels.map((c) => c.farPort).sort()).toEqual([1, 2, 3, 4]);
+    }
+    for (const cfg of both(SR4, B8, u('cas-u1-8', 'lc-aa'))) expect(run(cfg).verdict).toBe('FAIL');
   });
 });
 

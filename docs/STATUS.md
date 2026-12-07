@@ -41,7 +41,8 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 - F-U1-24-A is WARN rather than FAIL (light lands on Rx at port 13−p).
 - Verdict colours: TIA green, TIA orange and brand coral (owner-approved, noted in CLAUDE.md).
 - Parts are named by Type (Type A/B cassette, Type B trunk); Methods are whole links (TIA Method A/B). The owner's range is Type A modules for standard links and U1 for breakout; modules are not flipped, so the hint no longer points at Method B.
-- Non-standard A-to-A cords are a NOTE, not a warning (owner, 2026-11-10): rolling cords at one end is expected. Breakout presets now read Works. Recorded in the reference doc §3-1.
+- Non-standard A-to-A cords are a NOTE, not a warning (owner, 2026-11-10): rolling cords at one end is expected. Recorded in the reference doc §3-1.
+- Connector 1 is on the left on every LC module (owner, 2026-12-07): odd = Position B. Every part is drawn from its own definition (module ports in printed order, equipment Tx over Rx), so an A-to-B cord always draws crossed and A-to-A straight. Breakouts use standard A-to-B cords. Reference Revision 4.
 - Copyright reads "Polarity Trace" only. The owner tried their own name and removed it; never add personal or company names to the repo.
 
 ## Open questions
@@ -49,7 +50,7 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 1. **8-port CS module (MPO-16) wiring.** The site assumes universal-style pairing (port p = MPO p and 17−p), so 800G DR8 breakout to 8 × 100G DR works through a Type B trunk with CS-to-LC A-to-A cords. If "1 to 1, 2 to 2" means straight wiring, DR8 breakout fails with every cord and trunk. Waiting on the product drawing or the owner's reading. The straight-wiring change is kept in git stash "cs-16 straight wiring".
 2. **Key up / key down.** The owner finds it confusing; it needs a plain explanation before it goes into Polarity Maps or onto the drawing (key bumps on the plugs wait on this).
 3. **SR10 module wiring.** Confirm against the real breakout module's drawing: 10 ports or 12 ports with the ends empty, and which fibre of each stacked pair is the A side (decides A-to-A or standard cords). Owner has the part numbers in another chat.
-4. **12F universal module.** The 8F distribution module (`cas-bo-8`, reference §4.3b) turned out to be U1 pairs with A/B swapped (TX = MPO p on the B side, printed first), so SR4 breakout works with standard A-to-B cords; VERIFIED 2026-12-07 from its label and fibre table. Is the 12F module sold as universal wired the same way, or as true U1?
+4. **Connector 1 on the left (2026-12-07, reference Revision 4).** Owner's rule: LC latch up, connectors numbered left to right, so odd = left = Position B. Breakouts through universal-style modules over a Type B trunk now use standard A-to-B cords. The owner's 8F distribution module is U1 8F (VERIFIED from its label). Still open: does the owner's 12F universal module follow the same left-to-right numbering (assumed yes), and the SR10 and CS module drawings.
 5. **Research, for the separate research chat:** R3-O8 (Juniper), the R3-O2 U2 TIA statement, MPO-24 adapter row swap, confirming F-U1-24-A.
 
 ## Next steps

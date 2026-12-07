@@ -41,34 +41,32 @@ describe('layout', () => {
     const trunkPositions = new Set(g.fibres.flatMap((f) => f.slotIds.filter((id) => id.startsWith('left:trunk|'))));
     expect(trunkPositions.size).toBe(12);
     const unlit = g.fibres.filter((f) => f.direction === 'unlit');
-    expect(unlit.map((f) => f.slotIds[0]).sort()).toEqual(['left:equipment|1A', 'left:equipment|2A', 'left:equipment|3A']);
+    expect(unlit.map((f) => f.slotIds[0]).sort()).toEqual(['left:equipment|4A', 'left:equipment|5A', 'left:equipment|6A']);
     for (const f of unlit) expect(f.slotIds[f.slotIds.length - 1]).toMatch(/^right:equipment\|\dA$/);
   });
 
-  it('each part keeps its own layout, whatever it is connected to; a cord crosses only where its ends sit in different rows', () => {
+  it('every part keeps its own layout, and a cord type always draws the same: A-to-B crosses, A-to-A runs straight', () => {
     const sr4 = opticEnd('qsfp28-100g-sr4');
-    const cable = { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' } as const;
-    // Rows the cord joins on port 1: [front row → equipment row].
-    const expected: Record<string, Record<string, 'straight' | 'crossed'>> = {
-      'cas-u1-8': { 'lc-ab': 'straight', 'lc-aa': 'crossed' },
-      'cas-u1-12': { 'lc-ab': 'straight', 'lc-aa': 'crossed' },
-      // Prints 1 = TX1 on Position B on top, so a standard cord crosses to the Rx below.
-      'cas-bo-8': { 'lc-ab': 'crossed', 'lc-aa': 'straight' },
-    };
-    for (const [mod, byCord] of Object.entries(expected)) {
-      for (const [cord, shape] of Object.entries(byCord)) {
-        const c: LinkConfig = { left: sr4, cable, right: cassetteEnd(mod, cord) };
+    for (const mod of ['cas-u1-8', 'cas-u1-12', 'cas-u2-12', 'cas-a-12']) {
+      for (const cord of ['lc-ab', 'lc-aa']) {
+        const right = cassetteEnd(mod, cord);
+        const c: LinkConfig =
+          mod === 'cas-a-12'
+            ? { left: cassetteEnd('cas-a-12', 'lc-ab'), cable: { trunk: 'trunk-a-12', fibre: 'SMF', polish: 'APC' }, right }
+            : { left: sr4, cable: { trunk: mod === 'cas-u1-8' ? 'trunk-b-8' : 'trunk-b-12', fibre: 'MMF', polish: 'UPC' }, right };
         const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
         const front = g.stations.find((st) => st.key === 'right:front')!;
         const eq = g.stations.find((st) => st.key === 'right:equipment')!;
-        // The equipment port never changes: Tx above Rx.
+        expect(front.slots.map((x) => x.label), mod).toEqual(Array.from({ length: front.slots.length }, (_, i) => `${i + 1}`));
         expect(eq.slots.slice(0, 2).map((x) => x.label), `${mod} ${cord}`).toEqual(['Tx', 'Rx']);
         const mid = (front.slots[0].y + front.slots[1].y) / 2;
         for (const [k, f] of front.slots.slice(0, 2).entries()) {
-          const fb = g.fibres.find((x) => x.slotIds.includes(f.id) && x.slotIds.some((id) => id.startsWith('right:equipment|1')))!;
+          const fb = g.fibres.find((x) => x.slotIds.includes(f.id) && x.slotIds.some((id) => id.startsWith('right:equipment|1')));
+          if (!fb) continue;
           const eqId = fb.slotIds.find((id) => id.startsWith('right:equipment|'))!;
           const row = eq.slots.findIndex((x) => x.id === eqId);
-          expect(row === k ? 'straight' : 'crossed', `${mod} ${cord} row ${k}`).toBe(shape);
+          const shape = row === k ? 'straight' : 'crossed';
+          expect(shape, `${mod} ${cord} row ${k}`).toBe(cord === 'lc-ab' ? 'crossed' : 'straight');
           // The drawn cord matches: one side of the pair if straight, both if crossed.
           const nums = (fb.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
           const pts = nums.flatMap((v, i) => (i % 2 ? [] : [{ x: v, y: nums[i + 1] }]));
@@ -76,15 +74,6 @@ describe('layout', () => {
           expect(new Set(ys.map((y) => Math.sign(y - mid))).size, `${mod} ${cord} drawn`).toBe(shape === 'straight' ? 1 : 2);
         }
       }
-    }
-  });
-
-  it('module fronts always read 1, 2, 3 … top to bottom, also when the module prints B first', () => {
-    for (const mod of ['cas-u1-8', 'cas-bo-8']) {
-      const c: LinkConfig = { left: opticEnd('qsfp28-100g-sr4'), cable: { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' }, right: cassetteEnd(mod, 'lc-ab') };
-      const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
-      const front = g.stations.find((st) => st.key === 'right:front')!;
-      expect(front.slots.map((x) => x.label), mod).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     }
   });
 

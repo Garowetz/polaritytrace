@@ -7,7 +7,8 @@ import { adapterMap, apply, invert, isPermutation, pairFlipped, receptacleMap, r
 
 const trunk = (id: string) => trunks.find((t) => t.id === id)!;
 const cassette = (id: string) => cassettes.find((c) => c.id === id)!;
-const lcOrder = (id: string) => cassette(id).frontMap.flatMap((f) => [f.A, f.B]);
+// Printed order: odd connector (left, Position B) then even (right, Position A).
+const lcOrder = (id: string) => cassette(id).frontMap.flatMap((f) => [f.B, f.A]);
 
 describe('trunk maps (reference §2)', () => {
   it('§2.1 Type A 12F: 1→1', () => expect(trunk('trunk-a-12').map).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]));
@@ -66,10 +67,10 @@ describe('cassette transitions (reference §4, §3-2)', () => {
   });
   it('§3-2 B2: 11,12,9,10,7,8,5,6,3,4,1,2', () => expect(lcOrder('cas-b2-12')).toEqual([11, 12, 9, 10, 7, 8, 5, 6, 3, 4, 1, 2]));
   it('§4.2 AF: 2,1,4,3 …', () => expect(lcOrder('cas-af-12')).toEqual(pairFlipped(12)));
-  it('§3-1 convention: U1 port p A = MPO p, B = MPO 13 − p', () => {
+  it('§3-1 convention: odd connector = left = B, so U1 port p B = MPO p, A = MPO 13 − p', () => {
     for (const f of cassette('cas-u1-12').frontMap) {
-      expect(f.A).toBe(f.port);
-      expect(f.B).toBe(13 - f.port);
+      expect(f.B).toBe(f.port);
+      expect(f.A).toBe(13 - f.port);
     }
   });
   it('§4.3a U1-16 and U1-24 pair p with N + 1 − p', () => {

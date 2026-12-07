@@ -11,7 +11,7 @@ function describeArrival(a: Arrival): string {
     case 'unterminated':
       return `cassette MPO position ${a.pos} is not wired to any front port`;
     case 'unpatched':
-      return `module port ${frontNumber(a.port, a.pos, a.bFirst)} has nothing patched`;
+      return `module port ${frontNumber(a.port, a.pos)} has nothing patched`;
     case 'equipment':
       return `port ${a.port} ${a.role === 'tx' ? 'Tx' : 'Rx'} (position ${a.pos})`;
     case 'optic':
@@ -163,8 +163,8 @@ export function darkPorts(link: ResolvedLink, channels: Channel[]): { side: Side
 }
 
 /** Front fibre number as printed: port p's A is 2p−1 and its B is 2p. */
-/** Printed front connector number. Odd = Position A, unless the module numbers B first. */
-export const frontNumber = (port: number, pos: DuplexPos, bFirst = false) => 2 * port - ((pos === 'A') !== bFirst ? 1 : 0);
+/** Printed front connector number: odd = left = Position B, even = right = Position A (LC latch up). */
+export const frontNumber = (port: number, pos: DuplexPos) => 2 * port - (pos === 'B' ? 1 : 0);
 
 /** The same fibre walked the other way, so a receive fibre is drawn arriving. */
 function reversed(t: FibreTrace, link: ResolvedLink): FibreTrace {
@@ -180,7 +180,7 @@ function reversed(t: FibreTrace, link: ResolvedLink): FibreTrace {
 }
 
 function landing(a: Arrival): string {
-  return a.kind === 'unpatched' ? `${sideName(a.side)} port ${frontNumber(a.port, a.pos, a.bFirst)}` : describeArrival(a);
+  return a.kind === 'unpatched' ? `${sideName(a.side)} port ${frontNumber(a.port, a.pos)}` : describeArrival(a);
 }
 
 const mapped = (t: FibreTrace) => (t.arrival.kind === 'unpatched' ? 'mapped' : 'dark');
@@ -197,7 +197,8 @@ export function mapChannels(link: ResolvedLink): Channel[] {
   if (src === null) {
     const left = link.left as ResolvedCassetteEnd;
     return left.def.frontMap.flatMap(({ port }) =>
-      (['A', 'B'] as const).map((pos) => {
+      // Connector order: odd (left, B) then even (right, A).
+      (['B', 'A'] as const).map((pos) => {
         const n = frontNumber(port, pos);
         const forward = trace(link, { side: 'left', at: 'front', port, pos });
         const a = forward.arrival;

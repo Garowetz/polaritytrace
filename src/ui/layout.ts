@@ -161,22 +161,20 @@ interface RawSlot {
 const PAIR = 0.75;
 const PORT_STEP = 2.2;
 
-function duplexSlots(ports: number[], equipment: boolean, bFirst = false): RawSlot[] {
+function duplexSlots(ports: number[], equipment: boolean): RawSlot[] {
   const out: RawSlot[] = [];
   ports.forEach((port, k) => {
-    // Cassette front: A above B, so A (odd fibre) lines up with the lower MPO
-    // position and a straight cassette draws straight. Equipment: Tx (B)
-    // above Rx (A), so a standard A-to-B cord draws straight and an A-to-A
-    // cord shows its flip. Each part is drawn from its own definition only:
-    // a module that prints B first (1 = TX1 on B) draws B above A so its
-    // numbers read 1, 2, 3 … in order, and the equipment stays Tx above Rx.
-    // A cord then crosses wherever its two ends sit in different rows.
-    const order = equipment || bFirst ? (['B', 'A'] as const) : (['A', 'B'] as const);
+    // Every duplex port is drawn as it sits with the LC latch up (owner's
+    // rule, reference §3-1): left (Position B) above right (Position A).
+    // Module fronts: connector 2p−1 above 2p. Equipment: Tx above Rx.
+    // So an A-to-B cord always crosses (left → right) and an A-to-A cord
+    // always runs straight, whatever module it plugs into.
+    const order = ['B', 'A'] as const;
     order.forEach((pos, j) => {
       out.push({
         key: `${port}${pos}`,
         // Module fronts number every connector: 1, 2, 3 … Equipment ports are duplex.
-        label: equipment ? (pos === 'B' ? 'Tx' : 'Rx') : `${frontNumber(port, pos, bFirst)}`,
+        label: equipment ? (pos === 'B' ? 'Tx' : 'Rx') : `${frontNumber(port, pos)}`,
         port,
         role: equipment ? (pos === 'B' ? 'tx' : 'rx') : undefined,
         lit: true,
@@ -223,7 +221,7 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
       st.push(
         { kind: 'internal', dist: dInt, slots: positionSlots(end.def.positions, end.def.litPositions), labelOut: false },
         // Port numbers sit inside the module, clear of the cord connectors.
-        { kind: 'front', dist: dFront, slots: duplexSlots(ports, false, end.def.bFirst), labelOut: false },
+        { kind: 'front', dist: dFront, slots: duplexSlots(ports, false), labelOut: false },
       );
       // Nothing plugged in: just the module.
       if (!end.bare) st.push({ kind: 'equipment', dist: dEq, slots: duplexSlots(patched, true), labelOut: true });

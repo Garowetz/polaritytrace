@@ -118,8 +118,8 @@ describe('§8.2 / §8.4 expected FAIL, WARN, BLOCK', () => {
     expect(r.verdict).toBe('FAIL');
   });
 
-  it('F-9: U1 for breakout with A-to-B cords (see BO-01)', () => {
-    const r = run(link(optic('qsfp28-100g-sr4'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u1-12', 'lc-ab', { equipment: 'sfp28-25g-sr' })));
+  it('F-9: U1 for breakout with A-to-A cords over a Type B trunk (see BO-02)', () => {
+    const r = run(link(optic('qsfp28-100g-sr4'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u1-12', 'lc-aa', { equipment: 'sfp28-25g-sr' })));
     expect(r.verdict).toBe('FAIL');
   });
 
