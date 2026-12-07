@@ -10,7 +10,7 @@ const straightA = (c: CassetteDef) => c.transition === 'straight' && c.rearAdapt
 const methodBFront = (c: CassetteDef) => c.rearAdapter === 'B' && ['straight', 'B2', 'BN'].includes(c.transition);
 const isU1 = (c: CassetteDef) => c.transition === 'U1' && c.rearAdapter === 'A';
 const isU2 = (c: CassetteDef) => c.transition === 'U2' && c.rearAdapter === 'B';
-/** Breakout module: U1 pairs with A and B swapped in each port (reference §4.3b). */
+/** Distribution module (breakout): U1 pairs with A and B swapped in each port (reference §4.3b). */
 const isBO = (c: CassetteDef) => c.transition === 'BO' && c.rearAdapter === 'A';
 const isStacked = (c: CassetteDef) => c.transition === 'stacked' && c.rearAdapter === 'A';
 const sideName = (s: Side) => (s === 'left' ? 'End A' : 'End B');
@@ -99,8 +99,8 @@ export const METHOD_NAMES: Record<MethodId, string> = {
   'breakout-U': 'Breakout through a universal cassette',
   'direct-A24': 'Direct parallel link, MPO-24 Type A (rows swap)',
   'breakout-A24': 'Breakout over an MPO-24 Type A cable',
-  'breakout-BO': 'Breakout through a breakout module',
-  BO: 'Breakout modules at both ends (universal-style)',
+  'breakout-BO': 'Breakout through a distribution module',
+  BO: 'Distribution modules at both ends (universal-style)',
   'array-A': 'TIA Method A (parallel, adapter panels)',
   'array-B': 'TIA Method B (parallel, adapter panels)',
   'array-C': 'TIA Method C (parallel, adapter panels)',

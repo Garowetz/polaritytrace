@@ -634,12 +634,14 @@ Trace for SR10 lane *k* (Tx on cable fibre 13+*k*, Rx on 1+*k*, §6.9) through a
 
 **Tool rule:** ship U1-16, U1-24, U1-24·16F and the SR10 module with a visible **"derived, not a published TIA transition"** badge (`verified: false`).
 
-### 4.3b Breakout module, 8F (owner's product, U1 pairs with A/B swapped)
-**Status:** PARTIAL. Source: the owner's product fibre table (Table 1 "Fiber Scheme", 2026-12-07) for an 8F MPO-to-LC breakout cassette. The A/B side of each jack is read from the table's labels, not from a drawing. Part `cas-bo-8`.
+### 4.3b Distribution module, 8F (owner's product, U1 pairs with A/B swapped)
+**Status:** VERIFIED (2026-12-07) against two owner sources that agree: the module's own front label and its product fibre table (Table 1 "Fiber Scheme"). Part `cas-bo-8`.
 
-The table traces QSFP → MPO-MPO cable (Side A / Side B) → cassette (MPO side / LC side) → LC-LC cord (Side 1 / Side 2) → SFP:
+**Module label (photos of the module).** Front connectors are numbered 1-TX1, 2-RX1, 3-TX2, 4-RX2, 5-TX3, 6-RX3, 7-TX4, 8-RX4, left to right: TX1 RX1 TX2 RX2 | TX3 RX3 TX4 RX4, with the MPO in the middle of the front, key down. The MPO map on the label puts TX1–TX4 on fibres 1–4 (left), 5–8 empty, RX4 RX3 RX2 RX1 on 9–12 (RX1 far right). So LC 1 (TX1) = MPO 1, LC 2 (RX1) = MPO 12, and so on.
 
-| QSFP | Cable A | Cable B | Cassette MPO | Cassette LC | Cord side 1 | Cord side 2 | SFP |
+**Fibre table.** It traces QSFP → MPO-MPO cable (Side A / Side B) → module (MPO side / LC side) → LC-LC cord (Side 1 / Side 2) → SFP:
+
+| QSFP | Cable A | Cable B | Module MPO | Module LC | Cord side 1 | Cord side 2 | SFP |
 |---|---|---|---|---|---|---|---|
 | Rx1 | 1 | 12 | 12 | Rx1 | A1 | B1 | Tx1 |
 | Rx2…Rx4 | 2…4 | 11…9 | 11…9 | Rx2…Rx4 | A2…A4 | B2…B4 | Tx2…Tx4 |
@@ -648,17 +650,15 @@ The table traces QSFP → MPO-MPO cable (Side A / Side B) → cassette (MPO side
 
 Reading it:
 - **QSFP labels agree with IEEE SR4.** The table numbers the cable plug, which mirrors the optic receptacle (R3-2: i ↔ 13−i). Receptacle Tx1 on 1 → plug 12; Rx1 on receptacle 12 → plug 1. Matches.
-- **Cable:** Type B (1 → 12). **Cassette rear:** MPO numbers carry straight through, as with a key-up/key-down (Type A) rear adapter.
+- **Cable:** Type B (1 → 12). **Module rear:** MPO numbers carry straight through, as with a key-up/key-down (Type A) adapter.
 - **Pairs:** port p = MPO p and 13−p, the same as U1 8F (§4.3 variants).
-- **A/B inside each port is the reverse of U1.** The jack holding MPO 12 is labelled Rx1 and takes cord end A1; the jack holding MPO 1 is labelled Tx1 and takes cord end B1. With Rx = Position A (§3-1), port p: **A = MPO 13−p, B = MPO p**. U1 has A = MPO p. LC order: 12,1,11,2,10,3,9,4 (the same order as U2 8F, but with a Type A rear adapter, so it does not behave like U2).
+- **A/B inside each port is the reverse of U1.** The TX jack (MPO p) takes cord end B; the RX jack (MPO 13−p) takes cord end A. With Rx = Position A (§3-1): **A = MPO 13−p, B = MPO p**. U1 has A = MPO p. Engine LC order (A first): 12,1,11,2,10,3,9,4. The module prints B first (1 = TX1), so the part sets `bFirst` and the drawing numbers its fronts as printed. The left jack being TX (B) is consistent with latch-up front LC adapters (§3-1: latch up, B left).
 - **Cords:** standard A-to-B (cord side 1 A → side 2 B).
 
 Consequences (engine tests in `src/engine/breakout-module.test.ts`):
 - SR4 → Type B 8F trunk → this module → A-to-B cords → duplex optics: PASS, lane k → port k. With A-to-A cords: FAIL (Tx→Tx). U1 8F in the same link is the opposite (A-to-A PASS, A-to-B FAIL, §3-4 BO-01/02).
 - In effect the module has the cord crossover built in.
 - Duplex link with this module at both ends, Type B trunk, A-to-B cords: PASS (two extra swaps cancel). With this module at one end and a U1 at the other: FAIL. Do not mix them.
-
-**To make it VERIFIED:** the product drawing, or a look at the front with the latch up: port 1's MPO fibre 1 (blue) should come out of the **left** jack (Position B, §3-1). If it comes out of the right jack, the module is plain U1 8F and the table's A/B labels are only names.
 
 ### 4.4 TIA Type-U2 transition
 **Tooltip (revised in revision 3):** "U2 cassette: like U1 but mirror-paired (12+1, 11+2 …) and used with key-up/key-up adapters. Through a trunk it behaves exactly like U1; its breakout advantage applies only when its MPO plugs straight into the optic."

@@ -72,6 +72,11 @@ export interface CassetteDef extends Described, Sourced {
   /** Duplex connector on the front ports. CS follows LC polarity (reference §5.2). */
   frontConnector: DuplexConnector;
   frontMap: readonly FrontPort[];
+  /**
+   * The module's printed front numbers start with Position B in each port
+   * (e.g. 1 = TX1 on B, 2 = RX1 on A). Default: A first (LC odd = A).
+   */
+  bFirst?: boolean;
   /** Only used as a known-bad test fixture; never offered in a picker. */
   fixtureOnly?: boolean;
 }
@@ -248,7 +253,7 @@ export type Arrival =
   /** Reaches a cassette MPO position with no front port wired to it. */
   | { kind: 'unterminated'; side: Side; pos: number }
   /** Reaches a front port with nothing patched. */
-  | { kind: 'unpatched'; side: Side; port: number; pos: DuplexPos };
+  | { kind: 'unpatched'; side: Side; port: number; pos: DuplexPos; bFirst?: boolean };
 
 export interface FibreTrace {
   hops: Hop[];

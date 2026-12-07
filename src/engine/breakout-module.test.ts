@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
+import { frontNumber } from './channels';
 import { MM, cassetteEnd as cas, codes, link, opticEnd as optic, outcomes, run } from './testkit';
 import type { EndConfig, LinkConfig } from './types';
 
-// The owner's 8F breakout module, from its product fibre table (Table 1
-// "Fiber Scheme"), reference §4.3b. Same pairs as U1 8F (1+12, 2+11, 3+10,
+// The owner's 8F distribution module (MPO to 8F LC), from its product label
+// and fibre table (Table 1 "Fiber Scheme"), reference §4.3b. Same pairs as U1 8F (1+12, 2+11, 3+10,
 // 4+9) but each port has A and B swapped: port p A (Rx) = MPO 13−p, B (Tx) = MPO p.
 
 const B8 = { trunk: 'trunk-b-8', ...MM };
@@ -12,8 +13,8 @@ const SR4 = optic('qsfp28-100g-sr4');
 const k = (id: string, cord: string) => cas(id, cord, { equipment: 'sfp28-25g-sr', patchedPorts: [1, 2, 3, 4] });
 const both = (o: EndConfig, kEnd: EndConfig): LinkConfig[] => [link(o, B8, kEnd), link(kEnd, B8, o)];
 
-describe('breakout module 8F (cas-bo-8)', () => {
-  it('wires port p as A = MPO 13−p, B = MPO p (fibre table: Rx1 = MPO 12, Tx1 = MPO 1 …)', () => {
+describe('distribution module 8F (cas-bo-8)', () => {
+  it('matches the module label: LC 1 TX1 = MPO 1, LC 2 RX1 = MPO 12 … LC 8 RX4 = MPO 9; TX = Position B', () => {
     const def = catalog.cassettes.find((c) => c.id === 'cas-bo-8')!;
     expect(def.frontMap).toEqual([
       { port: 1, A: 12, B: 1 },
@@ -21,7 +22,13 @@ describe('breakout module 8F (cas-bo-8)', () => {
       { port: 3, A: 10, B: 3 },
       { port: 4, A: 9, B: 4 },
     ]);
-    expect(def.status).toBe('PARTIAL');
+    expect(def.status).toBe('VERIFIED');
+    // Printed numbers: 1 = TX1 = MPO 1 … 8 = RX4 = MPO 9.
+    const printed = def.frontMap.flatMap((p) => [
+      [frontNumber(p.port, 'A', def.bFirst), p.A],
+      [frontNumber(p.port, 'B', def.bFirst), p.B],
+    ]);
+    expect(Object.fromEntries(printed)).toEqual({ 1: 1, 2: 12, 3: 2, 4: 11, 5: 3, 6: 10, 7: 4, 8: 9 });
   });
 
   it('is the U1 8F pairing with A and B swapped in every port', () => {
@@ -30,7 +37,7 @@ describe('breakout module 8F (cas-bo-8)', () => {
     expect(bo.map((p) => ({ port: p.port, A: p.B, B: p.A }))).toEqual(u1);
   });
 
-  it('SR4 → Type B 8F trunk → breakout module → A-to-B cords: PASS, lane k → port k, no warnings', () => {
+  it('SR4 → Type B 8F trunk → distribution module → A-to-B cords: PASS, lane k → port k, no warnings', () => {
     for (const cfg of both(SR4, k('cas-bo-8', 'lc-ab'))) {
       const r = run(cfg);
       expect(r.verdict).toBe('PASS');
@@ -60,7 +67,7 @@ describe('breakout module 8F (cas-bo-8)', () => {
   });
 });
 
-describe('breakout module 8F in a duplex link', () => {
+describe('distribution module 8F in a duplex link', () => {
   it('module at both ends over a Type B trunk with A-to-B cords: PASS, port p → port p', () => {
     const r = run(link(cas('cas-bo-8', 'lc-ab'), B8, cas('cas-bo-8', 'lc-ab')));
     expect(r.verdict).toBe('PASS');

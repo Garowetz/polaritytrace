@@ -36,8 +36,8 @@ const NOTES: Record<string, string[]> = {
   'cas-af-12': ['Vendor variant. Keep it?'],
   'cas-u1-8': ['Wiring from competitor sources only. Check against our own Base-8 U1 drawing.'],
   'cas-bo-8': [
-    'Our 8F breakout module, from its fibre table. Same fibre pairs as U1 8F, but fibre 12 is on the A (Rx) side of port 1, so SR4 breakout works with standard A-to-B cords.',
-    'To verify: on the front, latch up, port 1 fibre 1 (blue) should come out of the left jack.',
+    'Our 8F distribution module (MPO to 8F LC). Wiring checked against the module label and fibre table: LC 1 = TX1 = MPO 1, LC 2 = RX1 = MPO 12, and so on.',
+    'Same fibre pairs as U1 8F, but TX is on the B side, so SR4 breakout works with standard A-to-B cords.',
   ],
   'cas-u1-16': ['Wiring derived by extending U1 to 16 fibres. No published TIA transition. Check against a product drawing.'],
   'cas-u1-16-cs': [

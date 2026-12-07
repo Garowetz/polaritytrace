@@ -174,11 +174,11 @@ export const cassettes: readonly CassetteDef[] = [
   {
     kind: 'cassette',
     id: 'cas-bo-8',
-    label: 'Breakout module, 8F',
-    blurb: 'Base-8 breakout: 4 ports, MPO 12,1,11,2,10,3,9,4 → LC 1–8. Same pairs as U1 8F, A and B swapped.',
+    label: 'Distribution module, 8F',
+    blurb: 'MPO to 8F LC breakout: 4 ports, MPO 1,12,2,11,3,10,4,9 → LC 1–8, labelled TX1 RX1 … TX4 RX4. Same pairs as U1 8F, A and B swapped.',
     learnMore:
       'Built for 40G/100G SR4 → 4 × 10G/25G over a Type B trunk with standard A-to-B cords. Port p: ' +
-      'A (Rx) = MPO 13−p, B (Tx) = MPO p, so fibre 1 exits the left jack of port 1 (front view, latch up). ' +
+      'TX p = MPO p (Position B, left jack), RX p = MPO 13−p (Position A, right jack). ' +
       'Do not pair it with a U1 cassette at the far end of a duplex link: one swap without the other fails.',
     footprint: 'MPO-12',
     positions: 12,
@@ -186,10 +186,12 @@ export const cassettes: readonly CassetteDef[] = [
     transition: 'BO',
     rearAdapter: 'A',
     frontConnector: 'LC',
+    // Printed fronts: 1 TX1 (B) = MPO 1, 2 RX1 (A) = MPO 12 … 8 RX4 (A) = MPO 9.
     frontMap: fromLcOrder([12, 1, 11, 2, 10, 3, 9, 4]),
-    source: "polarity-reference §4.3b (owner's product fibre table, Table 1 'Fiber Scheme')",
-    verified: false,
-    status: 'PARTIAL',
+    bFirst: true,
+    source: "polarity-reference §4.3b (owner's product label and fibre table, 2026-12-07)",
+    verified: true,
+    status: 'VERIFIED',
   },
   {
     kind: 'cassette',
