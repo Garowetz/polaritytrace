@@ -170,10 +170,11 @@ function duplexSlots(ports: number[], equipment: boolean, bFirst = false): RawSl
     // Cassette front: A above B, so A (odd fibre) lines up with the lower MPO
     // position and a straight cassette draws straight. Equipment: Tx (B)
     // above Rx (A), so a standard A-to-B cord draws straight and an A-to-A
-    // cord shows its flip. Every module keeps A above B, even one that prints
-    // B first (its labels then read 2 above 1), so a cord looks the same
-    // whichever module it is plugged into.
-    const order = equipment ? (['B', 'A'] as const) : (['A', 'B'] as const);
+    // cord shows its flip. A module that prints B first (1 = TX1 on B) draws
+    // B above A so its numbers read 1, 2, 3 … in order; its equipment then
+    // shows Rx (A) above Tx (B), so a standard cord still draws straight.
+    const aFirst = equipment === bFirst;
+    const order = aFirst ? (['A', 'B'] as const) : (['B', 'A'] as const);
     order.forEach((pos, j) => {
       out.push({
         key: `${port}${pos}`,
@@ -237,7 +238,7 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
         { kind: 'front', dist: dFront, slots: duplexSlots(ports, false, end.def.bFirst), labelOut: false },
       );
       // Nothing plugged in: just the module.
-      if (!end.bare) st.push({ kind: 'equipment', dist: dEq, slots: duplexSlots(patched, true), labelOut: true });
+      if (!end.bare) st.push({ kind: 'equipment', dist: dEq, slots: duplexSlots(patched, true, end.def.bFirst), labelOut: true });
       const cord = end.cordFor(patched[0] ?? 1);
       const eqLabel = patched.length > 1 && !end.equipment.generic ? `${end.equipment.label} × ${patched.length}` : end.equipment.label;
       bx.push(
@@ -450,7 +451,10 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
     const b = at.get(`${h.side}:front|${h.port}B`);
     if (!f || !q || !a || !b) return [];
     const sgn = Math.sign(q.along - f.along);
-    const zip = (a.across + b.across) / 2 + (h.pos === 'A' ? -ZIP : ZIP);
+    // Each fibre keeps to its own side of the zip cord, so the cord only
+    // crosses where its two ends sit in opposite rows (A-to-A on most modules).
+    const mid = (a.across + b.across) / 2;
+    const zip = mid + (f.across < mid ? -ZIP : ZIP);
     const out = f.along + sgn * (10 + GAP + CONN);
     const inn = q.along - sgn * (10 + GAP + CONN);
     return [
