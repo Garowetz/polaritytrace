@@ -48,33 +48,48 @@ describe('layout', () => {
   it('a patch cord draws the same on every module: A-to-B straight, A-to-A crossed', () => {
     const sr4 = opticEnd('qsfp28-100g-sr4');
     const cable = { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' } as const;
-    for (const mod of ['cas-u1-8', 'cas-bo-8']) {
+    for (const mod of ['cas-u1-8', 'cas-bo-8', 'cas-u1-12', 'cas-a-12']) {
       for (const cord of ['lc-ab', 'lc-aa']) {
-        const c: LinkConfig = { left: sr4, cable, right: cassetteEnd(mod, cord) };
+        const right = cassetteEnd(mod, cord);
+        const c: LinkConfig = mod === 'cas-a-12' ? { left: cassetteEnd('cas-a-12', 'lc-ab'), cable: { trunk: 'trunk-a-12', fibre: 'SMF', polish: 'APC' }, right } : { left: sr4, cable, right };
         const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
         const front = g.stations.find((st) => st.key === 'right:front')!;
         const eq = g.stations.find((st) => st.key === 'right:equipment')!;
-        // Module fronts: A above B. Equipment: Tx (B) above Rx (A).
-        expect(front.slots.slice(0, 2).map((x) => x.id), mod).toEqual(['right:front|1A', 'right:front|1B']);
-        expect(eq.slots.slice(0, 2).map((x) => x.id), mod).toEqual(['right:equipment|1B', 'right:equipment|1A']);
-        // Which equipment slot each front slot of port 1 is cabled to.
-        const to = (frontId: string) =>
-          g.fibres.flatMap((f) => {
-            const i = f.slotIds.indexOf(frontId);
-            const j = f.slotIds.findIndex((id) => id.startsWith('right:equipment|'));
-            return i >= 0 && j >= 0 ? [f.slotIds[j]] : [];
+        // Every cord fibre joins the same row (straight) or the other row of its port (crossed).
+        for (const [k, f] of front.slots.slice(0, 2).entries()) {
+          const eqId = g.fibres.flatMap((fb) => {
+            const i = fb.slotIds.indexOf(f.id);
+            const e = fb.slotIds.findIndex((id) => id.startsWith('right:equipment|'));
+            return i >= 0 && e >= 0 ? [fb.slotIds[e]] : [];
           })[0];
-        const straight = to('right:front|1A') === 'right:equipment|1B';
-        expect(straight, `${mod} ${cord}`).toBe(cord === 'lc-ab');
+          expect(eqId, `${mod} ${cord} row ${k}`).toBe(eq.slots[cord === 'lc-ab' ? k : 1 - k].id);
+        }
+        // The drawn cord: on A-to-B each fibre stays on its own side of the
+        // pair all the way; on A-to-A it ends on the other side.
+        const mid = (front.slots[0].y + front.slots[1].y) / 2;
+        for (const fb of g.fibres) {
+          const fi = fb.slotIds.findIndex((id) => id.startsWith('right:front|1'));
+          const ei = fb.slotIds.findIndex((id) => id.startsWith('right:equipment|1'));
+          if (fi < 0 || ei < 0) continue;
+          const fy = front.slots.find((x) => x.id === fb.slotIds[fi])!.y;
+          const nums = (fb.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+          const pts = nums.flatMap((v, i) => (i % 2 ? [] : [{ x: v, y: nums[i + 1] }]));
+          const ys = pts.filter((p) => p.x > front.slots[0].x + 1 && p.x < eq.slots[0].x - 1).map((p) => p.y);
+          const sides = new Set(ys.map((y) => Math.sign(y - mid)));
+          if (cord === 'lc-ab') expect([...sides], `${mod} ${cord} drawn`).toEqual([Math.sign(fy - mid)]);
+          else expect(sides.size, `${mod} ${cord} drawn`).toBe(2);
+        }
       }
     }
   });
 
-  it('a module that prints B first keeps its own numbers: 2 (RX1) above 1 (TX1)', () => {
-    const c: LinkConfig = { left: opticEnd('qsfp28-100g-sr4'), cable: { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' }, right: cassetteEnd('cas-bo-8', 'lc-ab') };
-    const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
-    const front = g.stations.find((st) => st.key === 'right:front')!;
-    expect(front.slots.map((x) => x.label)).toEqual(['2', '1', '4', '3', '6', '5', '8', '7']);
+  it('module fronts always read 1, 2, 3 … top to bottom, also when the module prints B first', () => {
+    for (const mod of ['cas-u1-8', 'cas-bo-8']) {
+      const c: LinkConfig = { left: opticEnd('qsfp28-100g-sr4'), cable: { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' }, right: cassetteEnd(mod, 'lc-ab') };
+      const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
+      const front = g.stations.find((st) => st.key === 'right:front')!;
+      expect(front.slots.map((x) => x.label), mod).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    }
   });
 
   it('a working link has no unlit fibres', () => {
