@@ -8,6 +8,7 @@ import { Builder, pickerForBox, presetFor } from './Builder';
 import type { PickerTarget } from './choices';
 import { StepControls, VerdictStrip } from './Controls';
 import { partsColumns } from './describe';
+import { linkFileName } from './fileName';
 import { pdfContent } from './pdfContent';
 import { Footer } from './Footer';
 import { layoutLink } from './layout';
@@ -75,7 +76,9 @@ export function App() {
   const fixes = useMemo(() => (result.verdict === 'PASS' ? [] : suggestFixes(config, catalog)), [config, result]);
   const geom = useMemo(() => layoutLink(config, result, catalog, vertical ? 'vertical' : 'horizontal'), [config, result, vertical]);
   const portMap = useMemo(() => modulePortMap(config, catalog), [config]);
-  const columns = useMemo(() => partsColumns(resolveLink(config, catalog)), [config]);
+  const resolved = useMemo(() => resolveLink(config, catalog), [config]);
+  const columns = useMemo(() => partsColumns(resolved), [resolved]);
+  const fileName = useMemo(() => linkFileName(resolved), [resolved]);
   const stageRef = useRef<HTMLElement>(null);
   const stepperRef = useRef<HTMLElement>(null);
   const stageOnScreen = useOnScreen(stageRef);
@@ -91,7 +94,7 @@ export function App() {
   const saveSvg = (svg: SVGSVGElement | null | undefined) => {
     const stage = stageRef.current;
     if (!stage || !svg) return;
-    void savePicture(svg, getComputedStyle(stage).backgroundColor, `Polarity Trace · ${window.location.href}`, 'polarity-trace.png');
+    void savePicture(svg, getComputedStyle(stage).backgroundColor, `Polarity Trace · ${window.location.href}`, `${fileName}.png`);
   };
   const save = () => saveSvg(stageRef.current?.querySelector('svg'));
   // The wide drawing for a phone picture or a PDF: drawn off screen, saved, then removed.
@@ -118,7 +121,7 @@ export function App() {
       mapNames,
     });
     import('./savePdf')
-      .then(({ savePdf }) => savePdf(svg, content, `polarity-trace-${preset?.id ?? 'link'}.pdf`))
+      .then(({ savePdf }) => savePdf(svg, content, `${fileName}.pdf`))
       .catch((e) => console.error('PDF export failed', e))
       .finally(() => setExporting(null));
   }, [exporting]); // eslint-disable-line react-hooks/exhaustive-deps
