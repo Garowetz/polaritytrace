@@ -652,7 +652,7 @@ Reading it:
 - **QSFP labels agree with IEEE SR4.** The table numbers the cable plug, which mirrors the optic receptacle (R3-2: i ↔ 13−i). Receptacle Tx1 on 1 → plug 12; Rx1 on receptacle 12 → plug 1. Matches.
 - **Cable:** Type B (1 → 12). **Module rear:** MPO numbers carry straight through, as with a key-up/key-down (Type A) adapter.
 - **Pairs:** port p = MPO p and 13−p, the same as U1 8F (§4.3 variants).
-- **A/B inside each port is the reverse of U1.** The TX jack (MPO p) takes cord end B; the RX jack (MPO 13−p) takes cord end A. With Rx = Position A (§3-1): **A = MPO 13−p, B = MPO p**. U1 has A = MPO p. Engine LC order (A first): 12,1,11,2,10,3,9,4. The module prints B first (1 = TX1), so the part sets `bFirst` and the drawing numbers its fronts as printed. The left jack being TX (B) is consistent with latch-up front LC adapters (§3-1: latch up, B left).
+- **A/B inside each port is the reverse of U1.** The TX jack (MPO p) takes cord end B; the RX jack (MPO 13−p) takes cord end A. With Rx = Position A (§3-1): **A = MPO 13−p, B = MPO p**. U1 has A = MPO p. Engine LC order (A first): 12,1,11,2,10,3,9,4. The module prints B first (1 = TX1), so the part sets `bFirst`: the drawing, steps and messages use its printed numbers. The drawing still keeps every module's A above B (so this module reads 2 above 1), so a cord type always looks the same: A-to-B straight, A-to-A crossed. The left jack being TX (B) is consistent with latch-up front LC adapters (§3-1: latch up, B left).
 - **Cords:** standard A-to-B (cord side 1 A → side 2 B).
 
 Consequences (engine tests in `src/engine/breakout-module.test.ts`):

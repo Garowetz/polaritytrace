@@ -45,6 +45,38 @@ describe('layout', () => {
     for (const f of unlit) expect(f.slotIds[f.slotIds.length - 1]).toMatch(/^right:equipment\|\dA$/);
   });
 
+  it('a patch cord draws the same on every module: A-to-B straight, A-to-A crossed', () => {
+    const sr4 = opticEnd('qsfp28-100g-sr4');
+    const cable = { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' } as const;
+    for (const mod of ['cas-u1-8', 'cas-bo-8']) {
+      for (const cord of ['lc-ab', 'lc-aa']) {
+        const c: LinkConfig = { left: sr4, cable, right: cassetteEnd(mod, cord) };
+        const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
+        const front = g.stations.find((st) => st.key === 'right:front')!;
+        const eq = g.stations.find((st) => st.key === 'right:equipment')!;
+        // Module fronts: A above B. Equipment: Tx (B) above Rx (A).
+        expect(front.slots.slice(0, 2).map((x) => x.id), mod).toEqual(['right:front|1A', 'right:front|1B']);
+        expect(eq.slots.slice(0, 2).map((x) => x.id), mod).toEqual(['right:equipment|1B', 'right:equipment|1A']);
+        // Which equipment slot each front slot of port 1 is cabled to.
+        const to = (frontId: string) =>
+          g.fibres.flatMap((f) => {
+            const i = f.slotIds.indexOf(frontId);
+            const j = f.slotIds.findIndex((id) => id.startsWith('right:equipment|'));
+            return i >= 0 && j >= 0 ? [f.slotIds[j]] : [];
+          })[0];
+        const straight = to('right:front|1A') === 'right:equipment|1B';
+        expect(straight, `${mod} ${cord}`).toBe(cord === 'lc-ab');
+      }
+    }
+  });
+
+  it('a module that prints B first keeps its own numbers: 2 (RX1) above 1 (TX1)', () => {
+    const c: LinkConfig = { left: opticEnd('qsfp28-100g-sr4'), cable: { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' }, right: cassetteEnd('cas-bo-8', 'lc-ab') };
+    const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
+    const front = g.stations.find((st) => st.key === 'right:front')!;
+    expect(front.slots.map((x) => x.label)).toEqual(['2', '1', '4', '3', '6', '5', '8', '7']);
+  });
+
   it('a working link has no unlit fibres', () => {
     for (const p of presets.filter((x) => x.expect === 'PASS')) {
       const g = layoutLink(p.config, evaluateLink(p.config, catalog), catalog, 'horizontal');
