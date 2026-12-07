@@ -734,9 +734,9 @@ export const optics: readonly OpticDef[] = [
       },
     ],
     inV1: true,
-    source: 'polarity-reference §6.3, §3-3 (MPO-16 lane numbering PARTIAL)',
-    verified: false,
-    status: 'PARTIAL',
+    source: 'polarity-reference §6.3 (lane pairing: QSFP-DD MSA, Juniper 800G guide; APC: Cisco QDD-400G-SR8-S), §3-3',
+    verified: true,
+    status: 'VERIFIED',
   },
   {
     kind: 'optic',
@@ -745,7 +745,7 @@ export const optics: readonly OpticDef[] = [
     blurb: 'OSFP / QSFP-DD800 800GBASE-DR8 or 2 × 400GBASE-DR4 on one MPO-16 APC. Singlemode: Tx on 1–8, Rx on 9–16. 8 × 100G PAM4.',
     learnMore:
       'Also sold as "QSFP-DD800 2x400GBASE-DR4, MPO-16 APC" (e.g. Juniper QDD-2X400G-DR4): same fibres, the switch just runs it ' +
-      'as two 400G ports instead of one 800G port. Lane order on 2×DR4 parts not yet checked against a vendor pinout. Breaks out to eight 100G DR or FR1 optics. Through a Type B trunk and a universal-style module, ' +
+      'as two 400G ports instead of one 800G port (lanes 1–4 are the first 400G port, lanes 5–8 the second). Breaks out to eight 100G DR or FR1 optics. Through a Type B trunk and a universal-style module, ' +
       'the breakout needs A-to-A cords, the same as SR4 breakout.',
     formFactor: 'OSFP / QSFP-DD800',
     standard: '800GBASE-DR8 (IEEE 802.3df Cl. 124)',
@@ -769,9 +769,9 @@ export const optics: readonly OpticDef[] = [
       },
     ],
     inV1: true,
-    source: 'polarity-reference §6.3, §6.7, §3-3 (MPO-16 lane numbering PARTIAL)',
-    verified: false,
-    status: 'PARTIAL',
+    source: 'polarity-reference §6.3 (lane pairing: QSFP-DD MSA, Juniper 800G guide; APC: Cisco, Arista), §6.7, §3-3',
+    verified: true,
+    status: 'VERIFIED',
   },
   {
     kind: 'optic',
@@ -800,9 +800,9 @@ export const optics: readonly OpticDef[] = [
       },
     ],
     inV1: true,
-    source: 'polarity-reference §6.3, §6.7, §3-3; APC polish UNVERIFIED per part (§6.0)',
+    source: 'polarity-reference §6.3, §6.7, §3-3; APC seen on the MPO-16 VR8 parts, not yet on an SR8 part (§6.0)',
     verified: false,
-    status: 'UNVERIFIED',
+    status: 'PARTIAL',
   },
 
   // --- Out of v1 scope: twin MPO ------------------------------------------

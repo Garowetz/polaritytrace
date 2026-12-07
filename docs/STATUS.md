@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-27. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
+Updated 2026-12-07. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
 
 ## Where we are
 
@@ -31,6 +31,8 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 - **100G SR10 (MPO-24), added 2026-11-19:** the SR10 optic (Cisco CPAK / Corning pinout: Rx fibres 2–11, Tx 14–23, each lane stacked, lane 1 = 2 and 14), a derived SR10 breakout module (MPO-24 · 20F, 10 LC ports, port p = MPO p+1 and p+13) and two examples over a Type A 24F cable (rows swap): SR10 direct, and SR10 → module → A-to-A → 10 × 10G SR (port p → p). First version paired lanes diagonally; the owner caught it and it was corrected the same day. The engine models a two-row optic receptacle and recognises the MPO-24 Type A recipes. Reference §6.9 and §4.3a(d). The module stays UNVERIFIED (A/B side of each port assumed) until its drawing is checked.
 - **Parts review page:** `parts.html`, no longer linked from the main page (footer link removed 2026-12-07; open it by its address), hidden from search engines. Every part from the data in four numbered sections (1 Modules, 2 Equipment, 3 MPO cables, 4 Patch cords), each part with a reference (1A …), facts, status, source and numbered review points (1A-1 …), plus one list of all points. Content in `src/review/parts.ts` (tested); extra points per part in its `NOTES`. Letters shift if a part is added.
 - **Tests:** 206 engine, data and UI-logic tests, all passing.
+
+- **Audit of PARTIAL parts (2026-12-07, on a branch for dev):** every PARTIAL/UNVERIFIED optic, cable and module checked against public sources; no fibre map was wrong. 400G SR8 and 800G DR8 / 2×DR4 now VERIFIED (MPO-16 lane k = k and 17−k, Juniper 800G guide; IEEE defers to QSFP-DD); 800G SR8 UNVERIFIED → PARTIAL (APC seen on VR8 parts). SR10 checked on all ten lanes. Results table in reference §11a.
 
 ## Decisions made
 

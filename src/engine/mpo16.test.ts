@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { catalog } from '../data/catalog';
 import { SM, cassetteEnd as cas, codes, link, opticEnd as optic, outcomes, run } from './testkit';
 
 // MPO-16 for 800G (owner decision 2026-10-16). Same algebra as the MPO-12
@@ -70,5 +71,25 @@ describe('duplex connector fit', () => {
 
   it('the generic equipment port takes any duplex connector', () => {
     expect(run(link(cas('cas-u1-16-cs', 'cs-ab'), B16, cas('cas-u1-16-cs', 'cs-lc-ab'))).verdict).toBe('PASS');
+  });
+});
+
+// Lane pairing inside the Tx and Rx blocks (reference §6.3, audit 2026-12-07):
+// Tx1–Tx8 run left to right and Rx1–Rx8 right to left (QSFP-DD MSA, Juniper
+// 800G guide), so lane k is positions k and 17 − k and a Type B 16F cable keeps
+// every lane on its own partner.
+describe('MPO-16 lane pairing', () => {
+  for (const id of ['osfp-800g-dr8', 'osfp-800g-sr8', 'qsfpdd-400g-sr8']) {
+    it(`${id}: lane k = Tx k, Rx 17 − k`, () => {
+      const lanes = catalog.optics.find((x) => x.id === id)!.mpo!.lanes;
+      expect(lanes.map((l) => [l.lane, l.tx, l.rx])).toEqual(Array.from({ length: 8 }, (_, i) => [i + 1, i + 1, 16 - i]));
+    });
+  }
+
+  it('over a Type B 16F cable, lane k Tx arrives on lane k Rx (no lane reorder)', () => {
+    const lanes = catalog.optics.find((x) => x.id === 'osfp-800g-dr8')!.mpo!.lanes;
+    const r = run(link(DR8, B16, DR8));
+    const arrived = r.channels.map((c) => (c.forward.arrival.kind === 'optic' ? c.forward.arrival.pos : 0));
+    expect(arrived).toEqual(lanes.map((l) => l.rx));
   });
 });
