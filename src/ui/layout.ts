@@ -167,9 +167,10 @@ function duplexSlots(ports: number[], equipment: boolean, bFirst = false): RawSl
     // Cassette front: A above B, so A (odd fibre) lines up with the lower MPO
     // position and a straight cassette draws straight. Equipment: Tx (B)
     // above Rx (A), so a standard A-to-B cord draws straight and an A-to-A
-    // cord shows its flip. A module that numbers B first draws B above A, so
-    // its printed connector 1 stays on top.
-    const order = equipment || bFirst ? (['B', 'A'] as const) : (['A', 'B'] as const);
+    // cord shows its flip. Every module keeps A above B, even one that prints
+    // B first (its labels then read 2 above 1), so a cord looks the same
+    // whichever module it is plugged into.
+    const order = equipment ? (['B', 'A'] as const) : (['A', 'B'] as const);
     order.forEach((pos, j) => {
       out.push({
         key: `${port}${pos}`,
