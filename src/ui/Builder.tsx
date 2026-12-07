@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Preset } from '../data/presets';
 import { defaultPolish, NO_EQUIPMENT, type CableConfig, type Catalog, type Fibre, type LinkConfig, type Polish, type Side } from '../engine';
 import styles from './Builder.module.css';
-import { applyChoice, cordsFor, genericMpoFor, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId, sideTitle, type PickerTarget } from './choices';
+import { applyChoice, cordsFor, forFibre, genericMpoFor, linkFibre, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId, setFibre, sideTitle, type PickerTarget } from './choices';
 import { frontCount } from './describe';
 import { AdapterMini, CassetteMini, CordMini, NoneMini, OpticMini, TrunkMini } from './MiniDiagram';
 import { Picker, type TileGroup } from './Picker';
@@ -142,6 +142,19 @@ export function Builder({ catalog, config, onChange, presets, activePreset, pick
         </label>
       </div>
 
+      <div className={styles.fibreRow}>
+        <Segmented<Fibre>
+          label="Fibre type"
+          value={linkFibre(config)}
+          options={[
+            { value: 'SMF', label: 'Singlemode' },
+            { value: 'MMF', label: 'Multimode' },
+          ]}
+          onChange={(f) => onChange(setFibre(catalog, config, f))}
+          hint="Sets the whole link. The pickers below only show optics for this fibre type."
+        />
+      </div>
+
       <div className={styles.parts}>
         {endCard('left')}
         <CableCard config={config} onChange={onChange} trunk={nameOf({ what: 'trunk' })} onPick={() => onPicker({ what: 'trunk' })} />
@@ -237,7 +250,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
         },
         {
           title: 'MPO optics, plugged straight into the cable',
-          tiles: pickableMpoOptics(catalog).map((x) => ({
+          tiles: forFibre(pickableMpoOptics(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
             id: x.id,
             label: x.label,
             blurb: x.blurb,
@@ -295,7 +308,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
           : []),
         {
           title: 'MPO optics',
-          tiles: pickableMpoOptics(catalog).map((x) => ({
+          tiles: forFibre(pickableMpoOptics(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
             id: x.id,
             label: x.label,
             blurb: x.blurb,
@@ -333,7 +346,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
     groups: [
       {
         title: 'Equipment',
-        tiles: pickableEquipment(catalog).map((x) => ({
+        tiles: forFibre(pickableEquipment(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
           id: x.id,
           label: x.generic ? 'Equipment port' : `${x.label} optics`,
           blurb: x.blurb,
@@ -438,15 +451,6 @@ function CableCard({
   return (
     <Card title="MPO cable">
       <PartButton field="Trunk" {...trunk} onClick={onPick} />
-      <Segmented<Fibre>
-        label="Fibre"
-        value={fibre}
-        options={[
-          { value: 'SMF', label: 'Singlemode' },
-          { value: 'MMF', label: 'Multimode' },
-        ]}
-        onChange={(f) => set({ ...cable, fibre: f, polish: undefined })}
-      />
       <Segmented<Polish>
         label="Polish"
         value={cable.polish ?? usual}

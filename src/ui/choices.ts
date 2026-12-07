@@ -13,6 +13,17 @@ export const pickableCassettes = (c: Catalog) => c.cassettes.filter((x) => !x.fi
 export const pickableMpoOptics = (c: Catalog) => c.optics.filter((o) => o.inV1 && o.mpo && !o.generic);
 export const pickableEquipment = (c: Catalog) => c.optics.filter((o) => o.inV1 && !o.mpo);
 
+/**
+ * Only the parts for the link's fibre type: singlemode optics on a singlemode
+ * link, multimode on multimode. Generic ports suit both. The part in use stays
+ * listed (keep) even if it does not match, so the picker can still show it.
+ */
+export const forFibre = <T extends { id: string; fibre: Fibre | null }>(list: readonly T[], fibre: Fibre, keep?: string) =>
+  list.filter((o) => o.fibre === null || o.fibre === fibre || o.id === keep);
+
+/** The link's fibre type: the cable's, singlemode by default. */
+export const linkFibre = (config: LinkConfig): Fibre => config.cable.fibre ?? 'SMF';
+
 const equipmentConnector = (c: Catalog, id: string) => c.optics.find((o) => o.id === id)?.connector ?? 'LC';
 
 /** Tile ids for the two adapter panels in the End picker. */
@@ -87,6 +98,55 @@ function withEnd(c: Catalog, config: LinkConfig, side: Side, end: EndConfig): Li
   const f = fibreOf(c, end);
   if (f && f !== (config.cable.fibre ?? 'SMF')) next.cable = { ...config.cable, fibre: f, polish: undefined };
   return next;
+}
+
+/** The same kind of optic for the other fibre type: same connector, speed and lane count. */
+function counterpart(c: Catalog, id: string, fibre: Fibre) {
+  const o = c.optics.find((x) => x.id === id);
+  if (!o) return undefined;
+  return c.optics.find(
+    (x) => x.inV1 && !x.generic && x.fibre === fibre && x.connector === o.connector && x.speed === o.speed && (x.mpo?.lanes.length ?? 0) === (o.mpo?.lanes.length ?? 0),
+  );
+}
+
+/**
+ * Switching the whole link between singlemode and multimode. The cable takes
+ * its usual polish, and any optic of the other fibre type is swapped for the
+ * same kind of optic in the new type (10G SR ↔ 10G LR), or for a generic port
+ * when there is none. A direct MPO optic with no counterpart stays as it is,
+ * and the check says why it does not work.
+ */
+export function setFibre(c: Catalog, config: LinkConfig, fibre: Fibre): LinkConfig {
+  const wrong = (id: string) => {
+    const f = c.optics.find((o) => o.id === id)?.fibre;
+    return Boolean(f && f !== fibre);
+  };
+  const swapEnd = (end: EndConfig): EndConfig => {
+    if (end.kind === 'cassette') {
+      const { fibre: _own, ...rest } = end;
+      if (end.equipment === NO_EQUIPMENT || !wrong(end.equipment)) return rest;
+      const equipment = counterpart(c, end.equipment, fibre)?.id ?? GENERIC_PORT;
+      const { patchedPorts: _all, ...fresh } = rest;
+      return { ...fresh, equipment, cord: fitCord(c, end.cord, end.cassette, equipment) };
+    }
+    if (!wrong(end.optic)) return end;
+    const same = counterpart(c, end.optic, fibre);
+    if (end.panel) {
+      const optic = same?.id ?? genericMpoFor(c, end.panel.cord)?.id;
+      if (!optic) return end;
+      const { fec: _fec, ...rest } = end;
+      return { ...rest, optic, panel: { ...end.panel, cord: fitPanelCord(c, end.panel.cord, optic, config.cable.trunk) } };
+    }
+    const connector = c.optics.find((o) => o.id === end.optic)?.connector;
+    const alt = same ?? pickableMpoOptics(c).find((o) => o.fibre === fibre && o.connector === connector);
+    return alt ? opticEnd(alt.id) : end;
+  };
+  return {
+    ...config,
+    left: swapEnd(config.left),
+    right: swapEnd(config.right),
+    cable: { ...config.cable, fibre, polish: undefined },
+  };
 }
 
 /** The id the picker should show as selected. */

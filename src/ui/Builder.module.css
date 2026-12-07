@@ -165,3 +165,13 @@
   background: var(--text);
   color: var(--bg);
 }
+
+/* Singlemode or multimode, for the whole link, above the three part cards. */
+.fibreRow {
+  max-width: 520px;
+  margin-bottom: var(--space-3);
+}
+
+.fibreRow .segmented {
+  max-width: 360px;
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
 import { presets } from '../data/presets';
 import { evaluateLink } from '../engine';
-import { applyChoice, cordsFor, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId } from './choices';
+import { applyChoice, cordsFor, forFibre, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId, setFibre } from './choices';
 
 const methodA = presets.find((p) => p.id === 'method-a')!.config;
 
@@ -34,5 +34,42 @@ describe('picker choices', () => {
     const breakout = presets.find((p) => p.id === 'sr4-breakout')!.config;
     const c = applyChoice(catalog, breakout, { what: 'equipment', side: 'right' }, 'generic-duplex');
     expect(c.right.kind === 'cassette' && c.right.patchedPorts).toBeUndefined();
+  });
+
+  it('the fibre type filters optics, keeping generic ports and the one in use', () => {
+    const sm = forFibre(pickableEquipment(catalog), 'SMF');
+    expect(sm.some((o) => o.fibre === 'MMF')).toBe(false);
+    expect(sm.some((o) => o.id === 'generic-duplex')).toBe(true);
+    expect(forFibre(pickableMpoOptics(catalog), 'MMF').every((o) => o.fibre === 'MMF')).toBe(true);
+    expect(forFibre(pickableEquipment(catalog), 'SMF', 'sfp-10g-sr').some((o) => o.id === 'sfp-10g-sr')).toBe(true);
+  });
+
+  it('switching to multimode swaps optics for their multimode counterparts', () => {
+    const psm4 = applyChoice(catalog, methodA, { what: 'part', side: 'left' }, 'qsfp28-100g-psm4');
+    const lr = applyChoice(catalog, psm4, { what: 'equipment', side: 'right' }, 'sfp-10g-lr');
+    const mm = setFibre(catalog, lr, 'MMF');
+    expect(mm.cable.fibre).toBe('MMF');
+    expect(mm.cable.polish).toBeUndefined();
+    expect(mm.left.kind === 'mpoOptic' && mm.left.optic).toBe('qsfp28-100g-sr4');
+    expect(mm.right.kind === 'cassette' && mm.right.equipment).toBe('sfp-10g-sr');
+    expect(evaluateLink(mm, catalog).issues.some((i) => i.code === 'fibre-type')).toBe(false);
+  });
+
+  it('an optic with no counterpart becomes a generic port', () => {
+    const fr4 = applyChoice(catalog, methodA, { what: 'equipment', side: 'left' }, 'qsfpdd-400g-fr4');
+    const mm = setFibre(catalog, fr4, 'MMF');
+    expect(mm.left.kind === 'cassette' && mm.left.equipment).toBe('generic-duplex');
+  });
+
+  it('every preset survives a round trip through both fibre types without a fibre mismatch', () => {
+    for (const p of presets) {
+      for (const f of ['SMF', 'MMF'] as const) {
+        const c = setFibre(catalog, p.config, f);
+        const fibreIssues = evaluateLink(c, catalog).issues.filter((i) => i.code === 'fibre-type');
+        // Only a direct MPO optic with no counterpart (SR10) may still mismatch.
+        const direct = [c.left, c.right].some((e) => e.kind === 'mpoOptic' && !e.panel && catalog.optics.find((o) => o.id === e.optic)?.fibre !== f);
+        if (!direct) expect(fibreIssues, `${p.id} ${f}`).toEqual([]);
+      }
+    }
   });
 });
