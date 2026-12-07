@@ -31,22 +31,22 @@ describe('800G DR8 on MPO-16', () => {
     expect(codes(r)).toContain('footprint');
   });
 
-  it('breakout through a Type B 16F trunk and the CS module with standard cords → FAIL (Tx→Tx)', () => {
-    for (const cfg of [link(DR8, B16, module('cs-lc-ab')), link(module('cs-lc-ab'), B16, DR8)]) {
+  it('breakout through a Type B 16F trunk and the CS module with A-to-A cords → FAIL (Tx→Tx)', () => {
+    for (const cfg of [link(DR8, B16, module('cs-lc-aa')), link(module('cs-lc-aa'), B16, DR8)]) {
       const r = run(cfg);
       expect(r.verdict).toBe('FAIL');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-tx']));
     }
   });
 
-  it('same with A-to-A cords → PASS (A-to-A is a note), lane k ↔ port k, all 8 ports lit', () => {
-    for (const cfg of [link(DR8, B16, module('cs-lc-aa')), link(module('cs-lc-aa'), B16, DR8)]) {
+  it('same with standard A-to-B cords → PASS, lane k ↔ port k, all 8 ports lit', () => {
+    for (const cfg of [link(DR8, B16, module('cs-lc-ab')), link(module('cs-lc-ab'), B16, DR8)]) {
       const r = run(cfg);
       expect(r.verdict).toBe('PASS');
       expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-rx']));
       expect(r.channels.map((c) => c.farPort)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
       expect(r.darkPorts).toEqual([]);
-      expect(codes(r)).toContain('non-standard-cord');
+      expect(codes(r)).not.toContain('non-standard-cord');
     }
   });
 

@@ -18,7 +18,20 @@ A Tx→Rx link works only if the whole channel contains an **odd number of polar
   - Colour-code edge cases: ANSI/TIA-598-D lists fibre 20 as black with a white tracer (a yellow tracer is also allowed). The MPO-16 colours for positions 13–16 come from ANSI/TIA-598-D-1 (2018 addendum), cited via FOA; this pass did not check them against the standard text.
   
   Treat these as engineering-review items, not tests.
-- **Revision 3:** at the equipment port Tx = Position B, Rx = Position A (VERIFIED). A plug mated into an optic MPO receptacle transposes i ↔ 13−i. In the v1 layout (parallel optic → trunk → cassette → cord → duplex optic), **U1 and U2 behave the same: over a Type B trunk both need A-to-A cords for breakout.** The far-end B2 Method B map is 11,12,9,10,7,8,5,6,3,4,1,2 (PARTIAL). See "Revision 3" below.
+- **Revision 3:** at the equipment port Tx = Position B, Rx = Position A (VERIFIED). A plug mated into an optic MPO receptacle transposes i ↔ 13−i. In the v1 layout (parallel optic → trunk → cassette → cord → duplex optic), **U1 and U2 behave the same.** (Revision 4: over a Type B trunk both break out with standard A-to-B cords.) The far-end B2 Method B map is 11,12,9,10,7,8,5,6,3,4,1,2 (PARTIAL). See "Revision 3" below.
+
+## Revision 4 (2026-12-07): connector 1 on the left (owner's rule) — overrides earlier text
+**Rule (owner decision, 2026-12-07).** Every LC module is read from the front with the LC latch up. Connectors are numbered left to right, so the **odd connector (2p−1) is on the left = Position B** and the even connector (2p) on the right = Position A (TIA: latch up, B left, §3-1 rule 3). Equipment and optic ports, latch up: Tx (B) left, Rx (A) right. So an **A-to-B cord always takes left to right** (connector 1 → optic Rx) and an **A-to-A cord left to left** (connector 1 → optic Tx). CS modules follow the same rule.
+
+**Evidence.** The owner's 8F distribution module (MPO to 8F LC, photos 2026-12-07): front label 1-TX1, 2-RX1 … 8-RX4 left to right; MPO map TX1–TX4 on fibres 1–4, RX4–RX1 on 9–12. Its product fibre table: QSFP → Type B cable → module MPO 1 → LC TX1 → LC cord B1 → A1 → SFP Rx1 (standard A-to-B cord). Its wiring is exactly U1 8F (MPO 1,12,2,11,3,10,4,9 → LC 1–8), so it is modelled as U1 8F, VERIFIED.
+
+**What this replaces.** The old engine convention (§3-1, "LC odd fibre = Position A") was chosen so the engine reproduced Fluke's statement that U1 needs A-to-A cords for direct breakout. It is withdrawn: the owner's real hardware and its vendor table contradict it, and it put connector 1 on the right.
+
+**Effect on results (checked by the full test suite).**
+- Duplex links with a module at both ends (Methods A, B, C, U1, U2, panels): **unchanged**.
+- Parallel optic → trunk → universal-style module → cord → duplex optic: **cords flip**. Over a Type B trunk, U1, U2, U1-16, the 8-port CS module and the SR10 stacked module now pass with **standard A-to-B cords** and fail with A-to-A. Over a Type A trunk they pass only with A-to-A (mixed method, WARN). Old text below that says "A-to-A for breakout" is superseded.
+- Port maps with an A-to-B cord now show equipment Tx entering the module's even (right) connector.
+- Presets renamed: the "breakout with standard cords" mistakes are now "breakout with A-to-A cords"; old preset links redirect.
 
 ## Revision 2 (2026-10-16): follow-up research merged
 
@@ -143,7 +156,7 @@ This revision answers the three 2.1 open items with sources. It **supersedes §2
 **Cassette front adapter and panel orientation**
 - A cassette's front duplex LC adapter, installed upright (latch slot up) and viewed from the front, follows the receptacle convention: **B left, A right**.
 - TIA lets the installer choose the adapter A/B orientation per end, so which MPO fibre goes to A is a property of the cassette design and must be stored.
-- **Engine convention (normative):** LC odd fibre = Position A. Straight transition: port p A = MPO 2p−1. U1: port p A = MPO p, B = MPO 13−p. This matches Senko's reproduction of the U1 transition ("MPO Position 1 to LC Position 1 – MPO Position 12 to LC Position 2"). Under it the engine reproduces the industry statement that U1 needs A-to-A cords for direct breakout, which supports the convention.
+- **Engine convention (superseded by Revision 4: odd connector = left = Position B):** LC odd fibre = Position A. Straight transition: port p A = MPO 2p−1. U1: port p A = MPO p, B = MPO 13−p. This matches Senko's reproduction of the U1 transition ("MPO Position 1 to LC Position 1 – MPO Position 12 to LC Position 2"). Under it the engine reproduces the industry statement that U1 needs A-to-A cords for direct breakout, which supports the convention.
 
 **Final convention (normative for the engine)**
 1. A/B labels attach to the key or latch, not to left/right (TIA-568.3-D §5.2.1.3.2).
@@ -164,7 +177,7 @@ Notation: R = optic receptacle position; P = trunk plug position; I = cassette i
 | 2 | Receptacle-to-plug mate | R k | P 13−k | lateral transposition |
 | 3 | Type B trunk, f(i) = 13−i | P 13−k | far P k | — |
 | 4 | Type A rear adapter, f(i) = i | P k | I k | — |
-| 5 | U1 map | I k | LC port k, **Position A** | Tx lands on cassette A |
+| 5 | U1 map | I k | LC port k, **Position A** (Revision 4: Position B, left connector) | Tx lands on cassette A |
 | 6a | A-to-B cord | cassette A | optic **B = Tx bore** | **FAIL (Tx→Tx)** |
 | 6b | A-to-A cord | cassette A | optic **A = Rx bore** | lands on Rx ✔ |
 | Return (A-to-A) | Far optic Tx (B) | → cassette B = I 13−k | → P 13−k → near P k → R 13−k | = SR4 Rx lane k ✔ **PASS** |
@@ -581,7 +594,7 @@ LC numbering: LC fibre 1–12 occupies duplex ports 1–6, with port *p* = LC fi
 - **Your proposed map is confirmed exactly:** 1→LC1, 12→LC2, 2→LC3, 11→LC4, 3→LC5, 10→LC6, 4→LC7, 9→LC8, 5→LC9, 8→LC10, 6→LC11, 7→LC12.
 - **Required with:** a Type-B trunk, a Type-A (key-up→key-down) rear adapter, and A-to-B duplex cords at both ends (TIA FOTC; Fluke; Panduit: "Key Up/Key Down Adapter … Requires Method B MPO Connectivity").\[2\]\[12\]\[22\]
 - **Why it works:** the Type-B trunk sends MPO 1→12 and 12→1. So LC1 (MPO 1) arrives at far-end LC2 (MPO 12), and LC2 arrives at far-end LC1. Every port lands on the **same port number** with its pair inverted once. The two A-to-B cords add two more inversions, giving three in total (odd) → Tx→Rx.
-- **Breakout limitation:** used for direct breakout (parallel optic → duplex optics), U1 requires non-standard A-to-A cords (Fluke).\[12\] **Revision 3:** in the v1 layout (optic → Type B trunk → cassette), U2 needs A-to-A cords too. U1 and U2 behave the same there (§3-1).
+- **Breakout:** Fluke says U1 requires non-standard A-to-A cords for direct breakout. **Superseded by Revision 4:** with connector 1 on the left (owner's hardware), U1 breaks out over a Type B trunk with standard A-to-B cords.\[12\] **Revision 3:** in the v1 layout (optic → Type B trunk → cassette), U2 needs A-to-A cords too. U1 and U2 behave the same there (§3-1).
 - **Variants:**
   - 8F / 4-port, from the Panduit U 16F listing (competitor): "1 12 2 11 3 10 4 9" across LC 1–8.
   - 16F / 8-port, a pair of 8F transitions: Panduit "U" = 1 12 2 11 3 10 4 9 on each MPO-12 (PARTIAL, competitor-only). **Two rear MPOs, so out of v1 scope.** For single-MPO versions see §4.3a.
@@ -634,12 +647,10 @@ Trace for SR10 lane *k* (Tx on cable fibre 13+*k*, Rx on 1+*k*, §6.9) through a
 
 **Tool rule:** ship U1-16, U1-24, U1-24·16F and the SR10 module with a visible **"derived, not a published TIA transition"** badge (`verified: false`).
 
-### 4.3b Distribution module, 8F (owner's product, U1 pairs with A/B swapped)
-**Status:** VERIFIED (2026-12-07) against two owner sources that agree: the module's own front label and its product fibre table (Table 1 "Fiber Scheme"). Part `cas-bo-8`.
+### 4.3b Owner's 8F distribution module = U1 8F (VERIFIED 2026-12-07)
+Part `cas-u1-8`. Front label: 1-TX1, 2-RX1, 3-TX2, 4-RX2 | 5-TX3, 6-RX3, 7-TX4, 8-RX4, left to right; MPO in the middle of the front, key down. Label MPO map: TX1–TX4 on fibres 1–4, 5–8 empty, RX4 RX3 RX2 RX1 on 9–12. So LC 2p−1 (TX p, left, Position B) = MPO p and LC 2p (RX p, right, Position A) = MPO 13−p: the U1 8F order 1,12,2,11,3,10,4,9.
 
-**Module label (photos of the module).** Front connectors are numbered 1-TX1, 2-RX1, 3-TX2, 4-RX2, 5-TX3, 6-RX3, 7-TX4, 8-RX4, left to right: TX1 RX1 TX2 RX2 | TX3 RX3 TX4 RX4, with the MPO in the middle of the front, key down. The MPO map on the label puts TX1–TX4 on fibres 1–4 (left), 5–8 empty, RX4 RX3 RX2 RX1 on 9–12 (RX1 far right). So LC 1 (TX1) = MPO 1, LC 2 (RX1) = MPO 12, and so on.
-
-**Fibre table.** It traces QSFP → MPO-MPO cable (Side A / Side B) → module (MPO side / LC side) → LC-LC cord (Side 1 / Side 2) → SFP:
+Product fibre table (Table 1 "Fiber Scheme"): QSFP → MPO-MPO cable (Side A / B) → module (MPO / LC) → LC cord (Side 1 / 2) → SFP.
 
 | QSFP | Cable A | Cable B | Module MPO | Module LC | Cord side 1 | Cord side 2 | SFP |
 |---|---|---|---|---|---|---|---|
@@ -648,17 +659,10 @@ Trace for SR10 lane *k* (Tx on cable fibre 13+*k*, Rx on 1+*k*, §6.9) through a
 | Tx4…Tx2 | 9…11 | 4…2 | 4…2 | Tx4…Tx2 | B4…B2 | A4…A2 | Rx4…Rx2 |
 | Tx1 | 12 | 1 | 1 | Tx1 | B1 | A1 | Rx1 |
 
-Reading it:
-- **QSFP labels agree with IEEE SR4.** The table numbers the cable plug, which mirrors the optic receptacle (R3-2: i ↔ 13−i). Receptacle Tx1 on 1 → plug 12; Rx1 on receptacle 12 → plug 1. Matches.
-- **Cable:** Type B (1 → 12). **Module rear:** MPO numbers carry straight through, as with a key-up/key-down (Type A) adapter.
-- **Pairs:** port p = MPO p and 13−p, the same as U1 8F (§4.3 variants).
-- **A/B inside each port is the reverse of U1.** The TX jack (MPO p) takes cord end B; the RX jack (MPO 13−p) takes cord end A. With Rx = Position A (§3-1): **A = MPO 13−p, B = MPO p**. U1 has A = MPO p. Engine LC order (A first): 12,1,11,2,10,3,9,4. The module prints B first (1 = TX1), so the part sets `bFirst`: the drawing, steps and messages use its printed numbers. The drawing lists its fronts 1 to 8 in order (B above A in each port). The equipment port stays Tx above Rx, as for every module, so a standard A-to-B cord is drawn crossing from TX1 down to Rx. That is the real geometry: on both the module and the optic, latch up, B is on the left. The left jack being TX (B) is consistent with latch-up front LC adapters (§3-1: latch up, B left).
-- **Cords:** standard A-to-B (cord side 1 A → side 2 B).
-
-Consequences (engine tests in `src/engine/breakout-module.test.ts`):
-- SR4 → Type B 8F trunk → this module → A-to-B cords → duplex optics: PASS, lane k → port k. With A-to-A cords: FAIL (Tx→Tx). U1 8F in the same link is the opposite (A-to-A PASS, A-to-B FAIL, §3-4 BO-01/02).
-- In effect the module has the cord crossover built in.
-- Duplex link with this module at both ends, Type B trunk, A-to-B cords: PASS (two extra swaps cancel). With this module at one end and a U1 at the other: FAIL. Do not mix them.
+- QSFP labels agree with IEEE SR4: the table numbers the cable plug, which mirrors the receptacle (R3-2).
+- Cable Type B; module rear numbers carry straight through (key-up/key-down adapter).
+- The cord column is a standard A-to-B cord, with B at the module's TX (left) jack: consistent with Revision 4.
+- Engine tests: `src/engine/revision3.test.ts` (8F distribution module case), BO-01 to BO-09.
 
 ### 4.4 TIA Type-U2 transition
 **Tooltip (revised in revision 3):** "U2 cassette: like U1 but mirror-paired (12+1, 11+2 …) and used with key-up/key-up adapters. Through a trunk it behaves exactly like U1; its breakout advantage applies only when its MPO plugs straight into the optic."

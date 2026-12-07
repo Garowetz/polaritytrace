@@ -31,14 +31,10 @@ const NOTES: Record<string, string[]> = {
   ],
   'cas-b2-12': ['Vendor alternative to flipping a module. The wiring comes from one competitor datasheet only.'],
   'cas-bn-12': ['A competitor drawing. As a far-end Method B module it only works with B-A front adapters. Keep it?'],
-  'cas-u1-12': ['Our breakout and universal module. Same module and A-to-B cords at both ends; A-to-A cords for breakout through a trunk.'],
+  'cas-u1-12': ['Our breakout and universal module. Same module and A-to-B cords at both ends, and standard A-to-B cords for breakout through a Type B trunk.'],
   'cas-u2-12': ['Not in our range. Key-up/key-up rear adapter, so it cannot be built in APC. Keep it?'],
   'cas-af-12': ['Vendor variant. Keep it?'],
-  'cas-u1-8': ['Wiring from competitor sources only. Check against our own Base-8 U1 drawing.'],
-  'cas-bo-8': [
-    'Our 8F distribution module (MPO to 8F LC). Wiring checked against the module label and fibre table: LC 1 = TX1 = MPO 1, LC 2 = RX1 = MPO 12, and so on.',
-    'Same fibre pairs as U1 8F, but TX is on the B side, so SR4 breakout works with standard A-to-B cords.',
-  ],
+  'cas-u1-8': ['Matches our 8F distribution module (MPO to 8F LC): label 1-TX1 = MPO 1, 2-RX1 = MPO 12 … and its fibre table. Standard A-to-B cords for SR4 breakout.'],
   'cas-u1-16': ['Wiring derived by extending U1 to 16 fibres. No published TIA transition. Check against a product drawing.'],
   'cas-u1-16-cs': [
     'Our 8-port CS module. The site assumes universal-style wiring (port p = MPO p and 17−p), so 800G DR8 breakout works.',
@@ -51,7 +47,7 @@ const NOTES: Record<string, string[]> = {
   'cas-u1-24-16f': ['Wiring derived. Check against a product drawing, or remove if we do not sell it.'],
   'cas-sr10-24': [
     'For 100G SR10 breakout to 10 × 10G. Each port takes a stacked pair (2 and 14 … 11 and 23), matching the SR10 pinout; with a Type A 24F cable lane p lands on port p.',
-    'Assumed: the top-row fibre is the A side of each port, so A-to-A cords. If the real module has fibre 14 on A, standard cords work instead. Check the drawing.',
+    'Assumed: the top-row fibre is on each port\'s odd (left) connector, so standard A-to-B cords. If the real module has fibre 14 on the left, A-to-A cords are needed instead. Check the drawing.',
     'If the real module has 12 ports with two empty, the port numbers shift.',
   ],
   'cfp-100g-sr10': [

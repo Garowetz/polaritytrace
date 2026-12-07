@@ -15,12 +15,12 @@ describe('fix suggestions', () => {
     expect(run(fixes[0].config).verdict).toBe('PASS');
   });
 
-  it('BO-01 (U1 breakout with standard cords): suggests A-to-A cords on the cassette side', () => {
+  it('BO-02 (U1 breakout with A-to-A cords): suggests standard cords on the cassette side', () => {
     const fixes = suggestFixes(
-      link(optic('qsfp28-100g-sr4'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u1-12', 'lc-ab', { equipment: 'sfp28-25g-sr', patchedPorts: [1, 2, 3, 4] })),
+      link(optic('qsfp28-100g-sr4'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u1-12', 'lc-aa', { equipment: 'sfp28-25g-sr', patchedPorts: [1, 2, 3, 4] })),
       catalog,
     );
-    expect(fixes[0].message).toBe('Swap the End B patch cords from A-to-B (standard) to A-to-A.');
+    expect(fixes[0].message).toBe('Swap the End B patch cords from A-to-A to A-to-B (standard).');
     expect(fixes[0].verdict).toBe('PASS');
   });
 

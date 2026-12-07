@@ -105,13 +105,20 @@ export function encodeLink(config: LinkConfig, presets: readonly Preset[]): stri
   return preset ? `?p=${preset.id}` : encodeFull(config);
 }
 
+/** Old preset ids kept working after the 2026-12-07 connector-1-left change (reference §3-1). */
+const RENAMED_PRESETS: Record<string, string> = {
+  'mistake-sr4-breakout-standard-cords': 'mistake-sr4-breakout-aa-cords',
+  'mistake-800g-dr8-breakout-standard-cords': 'mistake-800g-dr8-breakout-aa-cords',
+};
+
 /** The link in a query string, or null when it is missing or not usable. */
 export function decodeLink(search: string, catalog: Catalog, presets: readonly Preset[]): LinkConfig | null {
   const q = new URLSearchParams(search);
   let config: LinkConfig | null = null;
   const p = q.get('p');
   if (p) {
-    config = presets.find((x) => x.id === p)?.config ?? null;
+    const id = RENAMED_PRESETS[p] ?? p;
+    config = presets.find((x) => x.id === id)?.config ?? null;
   } else {
     const [a, t, b] = [q.get('a'), q.get('t'), q.get('b')];
     if (!a || !t || !b) return null;

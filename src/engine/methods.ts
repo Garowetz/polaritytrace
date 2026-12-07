@@ -10,8 +10,6 @@ const straightA = (c: CassetteDef) => c.transition === 'straight' && c.rearAdapt
 const methodBFront = (c: CassetteDef) => c.rearAdapter === 'B' && ['straight', 'B2', 'BN'].includes(c.transition);
 const isU1 = (c: CassetteDef) => c.transition === 'U1' && c.rearAdapter === 'A';
 const isU2 = (c: CassetteDef) => c.transition === 'U2' && c.rearAdapter === 'B';
-/** Distribution module (breakout): U1 pairs with A and B swapped in each port (reference §4.3b). */
-const isBO = (c: CassetteDef) => c.transition === 'BO' && c.rearAdapter === 'A';
 const isStacked = (c: CassetteDef) => c.transition === 'stacked' && c.rearAdapter === 'A';
 const sideName = (s: Side) => (s === 'left' ? 'End A' : 'End B');
 
@@ -69,11 +67,9 @@ export function detectMethod(link: ResolvedLink, mode: Mode): MethodId | null {
     // Type B cable the universal breakout expects.
     if (panel) {
       const eff = effectiveType(link, panel, kSide === 'left' ? 'right' : 'left');
-      if (eff === 'B' && isBO(k.def)) return 'breakout-BO';
       return eff === 'B' && (isU1(k.def) || isU2(k.def)) ? 'breakout-U' : null;
     }
     if (t === 'A' && twoRow && isStacked(k.def)) return 'breakout-A24';
-    if (t === 'B' && isBO(k.def)) return 'breakout-BO';
     return t === 'B' && (isU1(k.def) || isU2(k.def)) ? 'breakout-U' : null;
   }
   const L = (link.left as ResolvedCassetteEnd).def;
@@ -84,7 +80,6 @@ export function detectMethod(link: ResolvedLink, mode: Mode): MethodId | null {
   if (t === 'C' && straightA(L) && straightA(R)) return 'C';
   if (t === 'B' && isU1(L) && isU1(R)) return 'U1';
   if (t === 'B' && isU2(L) && isU2(R)) return 'U2';
-  if (t === 'B' && isBO(L) && isBO(R)) return 'BO';
   return null;
 }
 
@@ -99,8 +94,6 @@ export const METHOD_NAMES: Record<MethodId, string> = {
   'breakout-U': 'Breakout through a universal cassette',
   'direct-A24': 'Direct parallel link, MPO-24 Type A (rows swap)',
   'breakout-A24': 'Breakout over an MPO-24 Type A cable',
-  'breakout-BO': 'Breakout through a distribution module',
-  BO: 'Distribution modules at both ends (universal-style)',
   'array-A': 'TIA Method A (parallel, adapter panels)',
   'array-B': 'TIA Method B (parallel, adapter panels)',
   'array-C': 'TIA Method C (parallel, adapter panels)',
@@ -125,7 +118,7 @@ export function methodIssues(link: ResolvedLink, mode: Mode, method: MethodId | 
         method === 'breakout-A24'
           ? " Which fibre of each module port is A is assumed (top row); check the module's drawing."
           : mode === 'breakout'
-            ? ' Through a trunk, U1 and U2 cassettes both need A-to-A cords for breakout.'
+            ? ' Through a Type B trunk, universal cassettes break out with standard A-to-B cords; check the far end.'
             : '';
       issues.push({
         // Owner's call: A-to-A at one end is normal practice, so a note, not a warning.

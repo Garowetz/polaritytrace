@@ -3,18 +3,19 @@ import type { CassetteDef, FrontPort } from '../engine/types';
 
 /**
  * Build front ports from an LC fibre order: lc[j] is the MPO position wired to
- * LC fibre j + 1. LC odd fibre = Position A (reference §3-1 engine convention),
- * so port p = (A: LC 2p−1, B: LC 2p).
+ * LC fibre j + 1. Connectors are numbered left to right with the LC latch up,
+ * so odd = left = Position B and even = right = Position A (reference §3-1,
+ * owner's rule 2026-12-07). Port p = (B: LC 2p−1, A: LC 2p).
  */
 export function fromLcOrder(lc: readonly number[]): FrontPort[] {
   const ports: FrontPort[] = [];
-  for (let p = 1; p * 2 <= lc.length; p++) ports.push({ port: p, A: lc[2 * p - 2], B: lc[2 * p - 1] });
+  for (let p = 1; p * 2 <= lc.length; p++) ports.push({ port: p, B: lc[2 * p - 2], A: lc[2 * p - 1] });
   return ports;
 }
 
-/** Port p = (MPO a[p−1], MPO b[p−1]). */
-function fromPairs(a: readonly number[], b: readonly number[]): FrontPort[] {
-  return a.map((A, i) => ({ port: i + 1, A, B: b[i] }));
+/** Port p = (odd/left connector: MPO odd[p−1], even/right connector: MPO even[p−1]). */
+function fromPairs(odd: readonly number[], even: readonly number[]): FrontPort[] {
+  return odd.map((B, i) => ({ port: i + 1, B, A: even[i] }));
 }
 
 const ALL_12 = identity(12);
@@ -159,7 +160,10 @@ export const cassettes: readonly CassetteDef[] = [
     kind: 'cassette',
     id: 'cas-u1-8',
     label: 'Universal cassette (U1), 8F',
-    blurb: 'Base-8 universal: 4 ports, MPO 1,12,2,11,3,10,4,9 → LC 1–8.',
+    blurb: 'Base-8 universal: 4 ports, MPO 1,12,2,11,3,10,4,9 → LC 1–8. Also sold as an MPO to 8F LC distribution module.',
+    learnMore:
+      'Printed 1-TX1, 2-RX1 … 7-TX4, 8-RX4 on the owner\'s module: TX p = MPO p (left), RX p = MPO 13−p (right). ' +
+      'For SR4 → 4 × 10G/25G breakout over a Type B trunk with standard A-to-B cords.',
     footprint: 'MPO-12',
     positions: 12,
     litPositions: BASE8,
@@ -167,29 +171,7 @@ export const cassettes: readonly CassetteDef[] = [
     rearAdapter: 'A',
     frontConnector: 'LC',
     frontMap: fromLcOrder([1, 12, 2, 11, 3, 10, 4, 9]),
-    source: 'polarity-reference §4.3 variants (competitor only)',
-    verified: false,
-    status: 'PARTIAL',
-  },
-  {
-    kind: 'cassette',
-    id: 'cas-bo-8',
-    label: 'Distribution module, 8F',
-    blurb: 'MPO to 8F LC breakout: 4 ports, MPO 1,12,2,11,3,10,4,9 → LC 1–8, labelled TX1 RX1 … TX4 RX4. Same pairs as U1 8F, A and B swapped.',
-    learnMore:
-      'Built for 40G/100G SR4 → 4 × 10G/25G over a Type B trunk with standard A-to-B cords. Port p: ' +
-      'TX p = MPO p (Position B, left jack), RX p = MPO 13−p (Position A, right jack). ' +
-      'Do not pair it with a U1 cassette at the far end of a duplex link: one swap without the other fails.',
-    footprint: 'MPO-12',
-    positions: 12,
-    litPositions: BASE8,
-    transition: 'BO',
-    rearAdapter: 'A',
-    frontConnector: 'LC',
-    // Printed fronts: 1 TX1 (B) = MPO 1, 2 RX1 (A) = MPO 12 … 8 RX4 (A) = MPO 9.
-    frontMap: fromLcOrder([12, 1, 11, 2, 10, 3, 9, 4]),
-    bFirst: true,
-    source: "polarity-reference §4.3b (owner's product label and fibre table, 2026-12-07)",
+    source: "polarity-reference §4.3 variants, §4.3b (owner's module label and fibre table, 2026-12-07)",
     verified: true,
     status: 'VERIFIED',
   },
@@ -268,7 +250,7 @@ export const cassettes: readonly CassetteDef[] = [
     learnMore:
       'Each port takes a stacked pair, the same pairs the SR10 optic uses: port 1 = fibres 2 and 14 … port 10 = 11 and 23. ' +
       'With a Type A 24F cable (rows swap) lane p lands on port p. Which fibre of each pair is the A side is assumed ' +
-      '(top row = A, so A-to-A cords); check against the product drawing.',
+      '(top row on the odd, left connector, so standard A-to-B cords); check against the product drawing.',
     footprint: 'MPO-24',
     positions: 24,
     litPositions: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],

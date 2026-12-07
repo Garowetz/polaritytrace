@@ -747,7 +747,7 @@ export const optics: readonly OpticDef[] = [
       'Also sold as "QSFP-DD800 2x400GBASE-DR4, MPO-16 APC" (e.g. Juniper QDD-2X400G-DR4): same fibres, the switch just runs it ' +
       'as two 400G ports instead of one 800G port (lanes 1–4 are the first 400G port, lanes 5–8 the second). Lane order checked against vendor pinouts (2026-12-07): Tx1–Tx8 on fibres 1–8 left to right, ' +
       'Rx1–Rx8 on fibres 16–9 right to left, key up. Breaks out to eight 100G DR or FR1 optics. Through a Type B trunk and a universal-style module, ' +
-      'the breakout needs A-to-A cords, the same as SR4 breakout.',
+      'the breakout uses standard A-to-B cords, the same as SR4 breakout.',
     formFactor: 'OSFP / QSFP-DD800',
     standard: '800GBASE-DR8 (IEEE 802.3df Cl. 124)',
     connector: 'MPO-16',

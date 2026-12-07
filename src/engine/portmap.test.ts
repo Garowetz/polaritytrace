@@ -36,9 +36,9 @@ describe('port map when nothing is plugged in', () => {
     const r = run(link(cassetteEnd('cas-a-12', 'lc-ab'), trunkA, bare('cas-a-12')));
     expect(r.portMap).toBe(true);
     expect(r.channels).toHaveLength(6);
-    // A-to-B cord: equipment Tx (B) enters front position A, which is fibre 1.
-    expect(r.channels[0].message).toBe('Port 1 Tx lands on End B port 1. Its Rx is fed from End B port 2.');
-    expect(r.channels[0].ends).toEqual({ left: 'Port 1', right: 'Ports 1 & 2' });
+    // A-to-B cord: equipment Tx (left) enters the module's right connector, 2.
+    expect(r.channels[0].message).toBe('Port 1 Tx lands on End B port 2. Its Rx is fed from End B port 1.');
+    expect(r.channels[0].ends).toEqual({ left: 'Port 1', right: 'Ports 2 & 1' });
     expect(r.channels[0].back.arrival).toMatchObject({ kind: 'equipment', side: 'left', port: 1, role: 'rx' });
     expect(r.issues.find((i) => i.code === 'port-map')?.message).toMatch(/at End B/);
   });

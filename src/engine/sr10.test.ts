@@ -56,24 +56,24 @@ describe('100G SR10 on MPO-24', () => {
     expect(new Set(r.channels.map((c) => c.outcome))).toEqual(new Set(['tx-to-rx']));
   });
 
-  it('breakout: Type A 24F cable, stacked module, A-to-A cords → PASS, lane p → port p, ten ports lit', () => {
+  it('breakout: Type A 24F cable, stacked module, standard cords → PASS, lane p → port p, ten ports lit', () => {
     const r = run(preset('sr10-breakout'));
     expect(r.verdict).toBe('PASS');
     expect(r.method).toBe('breakout-A24');
     expect(new Set(r.channels.map((c) => c.outcome))).toEqual(new Set(['tx-to-rx']));
     expect(r.channels.map((c) => c.farPort)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(r.darkPorts).toEqual([]);
-    expect(codes(r)).toContain('non-standard-cord');
+    expect(codes(r)).not.toContain('non-standard-cord');
   });
 
-  it('breakout with standard A-to-B cords puts Tx on Tx', () => {
-    const r = run(breakout('trunk-a-24', 'lc-ab'));
+  it('breakout with A-to-A cords puts Tx on Tx', () => {
+    const r = run(breakout('trunk-a-24', 'lc-aa'));
     expect(r.verdict).toBe('FAIL');
     expect(new Set(r.channels.map((c) => c.outcome))).toEqual(new Set(['tx-to-tx']));
   });
 
   it('breakout through a Type B 24F cable reverses the ports: lane p → port 11 − p, WARN', () => {
-    const r = run(breakout('trunk-b-24', 'lc-aa'));
+    const r = run(breakout('trunk-b-24', 'lc-ab'));
     expect(r.verdict).toBe('WARN');
     expect(r.channels.map((c) => c.farPort)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
   });

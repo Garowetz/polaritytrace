@@ -136,7 +136,7 @@ export function trace(link: ResolvedLink, source: Source): FibreTrace {
       const slot = slotOf(far, front.port);
       hops.push({ at: 'front', side: farSide, port: front.port, pos: front.pos, slot });
       if (!far.patched.has(front.port)) {
-        arrival = { kind: 'unpatched', side: farSide, port: front.port, pos: front.pos, bFirst: far.def.bFirst };
+        arrival = { kind: 'unpatched', side: farSide, port: front.port, pos: front.pos };
       } else {
         const eqPos = throughCord(far, front.port, front.pos);
         const role = equipmentRole(eqPos);

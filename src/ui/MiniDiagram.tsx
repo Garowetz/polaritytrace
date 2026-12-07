@@ -51,7 +51,8 @@ export function CassetteMini({ cassette }: { cassette: CassetteDef }) {
   return (
     <Frame label={`${cassette.label}: MPO positions on top, duplex ports below`}>
       {cassette.frontMap.map((f, k) =>
-        (cassette.bFirst ? [f.B, f.A] : [f.A, f.B]).map((pos, j) => <line key={`${k}${j}`} x1={x(pos)} y1={Y0} x2={pairX(k, j)} y2={Y1} stroke={fibreColour(pos, n).hex} className={styles.wire} />),
+        // Odd connector (left, B) first, as printed.
+        [f.B, f.A].map((pos, j) => <line key={`${k}${j}`} x1={x(pos)} y1={Y0} x2={pairX(k, j)} y2={Y1} stroke={fibreColour(pos, n).hex} className={styles.wire} />),
       )}
       {Array.from({ length: n }, (_, i) => (
         <Dot key={i} x={x(i + 1)} y={Y0} kind={cassette.litPositions.includes(i + 1) ? 'plain' : 'off'} />

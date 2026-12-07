@@ -98,9 +98,9 @@ describe('a panel at one end only', () => {
     expect(r.method).not.toBe('direct-B');
   });
 
-  it("owner's example: SR4 → Type A cord → panel → Type B trunk → U2 module → A-to-A cords → duplex optics", () => {
+  it("owner's example: SR4 → Type A cord → panel → Type B trunk → U1/U2 module → standard cords → duplex optics", () => {
     for (const cassette of ['cas-u1-12', 'cas-u2-12']) {
-      const r = run(link(panel(SR4, 'trunk-a-12', 'A'), { trunk: 'trunk-b-12', ...MM }, cas(cassette, 'lc-aa', { equipment: 'sfp28-25g-sr' })));
+      const r = run(link(panel(SR4, 'trunk-a-12', 'A'), { trunk: 'trunk-b-12', ...MM }, cas(cassette, 'lc-ab', { equipment: 'sfp28-25g-sr' })));
       expect(r.mode, cassette).toBe('breakout');
       expect(new Set(outcomes(r)), cassette).toEqual(new Set(['tx-to-rx']));
       expect(r.method, cassette).toBe('breakout-U');
@@ -108,13 +108,13 @@ describe('a panel at one end only', () => {
     }
   });
 
-  it('breakout through a panel with A-to-B cords fails the same way BO-03 does', () => {
-    const r = run(link(panel(SR4, 'trunk-a-12', 'A'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u2-12', 'lc-ab', { equipment: 'sfp28-25g-sr' })));
+  it('breakout through a panel with A-to-A cords fails the same way BO-04 does', () => {
+    const r = run(link(panel(SR4, 'trunk-a-12', 'A'), { trunk: 'trunk-b-12', ...MM }, cas('cas-u2-12', 'lc-aa', { equipment: 'sfp28-25g-sr' })));
     expect(r.verdict).toBe('FAIL');
   });
 
   it('a panel on End B mirrors End A', () => {
-    const r = run(link(cas('cas-u1-12', 'lc-aa', { equipment: 'sfp28-25g-sr' }), { trunk: 'trunk-b-12', ...MM }, panel(SR4, 'trunk-a-12', 'A')));
+    const r = run(link(cas('cas-u1-12', 'lc-ab', { equipment: 'sfp28-25g-sr' }), { trunk: 'trunk-b-12', ...MM }, panel(SR4, 'trunk-a-12', 'A')));
     expect(new Set(outcomes(r))).toEqual(new Set(['tx-to-rx']));
     expect(r.method).toBe('breakout-U');
   });
