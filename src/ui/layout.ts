@@ -22,6 +22,8 @@ export interface SlotGeom extends Point {
   /** Port number for duplex slots. */
   port?: number;
   role?: 'tx' | 'rx' | 'unused';
+  /** Optic fibres: "Tx" or "Rx" (or the optic's own words, e.g. TR / RT on BiDi), drawn beside the number. */
+  tag?: string;
   lit: boolean;
 }
 
@@ -152,6 +154,7 @@ interface RawSlot {
   label: string;
   port?: number;
   role?: SlotGeom['role'];
+  tag?: string;
   lit: boolean;
   /** Across position in pitch units. */
   u: number;
@@ -186,8 +189,17 @@ function duplexSlots(ports: number[], equipment: boolean, bFirst = false): RawSl
   return out;
 }
 
-function positionSlots(n: number, lit: readonly number[], roleOf?: (p: number) => SlotGeom['role']): RawSlot[] {
-  return Array.from({ length: n }, (_, i) => ({ key: `${i + 1}`, label: `${i + 1}`, role: roleOf?.(i + 1), lit: lit.includes(i + 1), u: i }));
+function positionSlots(n: number, lit: readonly number[], roleOf?: (p: number) => SlotGeom['role'], tagOf?: (p: number) => string | undefined): RawSlot[] {
+  return Array.from({ length: n }, (_, i) => ({ key: `${i + 1}`, label: `${i + 1}`, role: roleOf?.(i + 1), tag: tagOf?.(i + 1), lit: lit.includes(i + 1), u: i }));
+}
+
+/** The word written beside an optic fibre's number: Tx, Rx, or nothing on an unused fibre. */
+export function opticTag(end: ResolvedEnd, p: number): string | undefined {
+  if (end.kind !== 'mpoOptic') return undefined;
+  const role = opticRole(end, p);
+  if (role === 'tx') return end.def.mpo?.txLabel ?? 'Tx';
+  if (role === 'rx') return end.def.mpo?.rxLabel ?? 'Rx';
+  return undefined;
 }
 
 function opticRole(end: ResolvedEnd, p: number): SlotGeom['role'] {
@@ -295,7 +307,7 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
           },
         );
       }
-      st.push({ kind: 'optic', dist: dOpt, slots: positionSlots(n, all, (p) => opticRole(end, p)), labelOut: true });
+      st.push({ kind: 'optic', dist: dOpt, slots: positionSlots(n, all, (p) => opticRole(end, p), (p) => opticTag(end, p)), labelOut: true });
       bx.push({ kind: 'optic', d0: dOpt - 10, d1: dOpt + 86, label: end.def.label, sub: opticShort(end.def), underReview: !end.def.verified });
     }
     const reach = Math.max(...bx.map((b) => b.d1));
@@ -351,7 +363,7 @@ export function layoutLink(config: LinkConfig, result: LinkResult, catalog: Cata
         const id = `${s.key}|${x.key}`;
         const across = off + x.u * pitchOf(s);
         at.set(id, { along: s.along, across });
-        return { ...map(s.along, across), id, label: x.label, port: x.port, role: x.role, lit: x.lit };
+        return { ...map(s.along, across), id, label: x.label, port: x.port, role: x.role, tag: x.tag, lit: x.lit };
       }),
     };
   });

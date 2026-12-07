@@ -174,3 +174,28 @@ describe('layout', () => {
     expect(cable.h).toBeLessThan(cassette.h);
   });
 });
+
+describe('optic Tx/Rx tags', () => {
+  const tagsAt = (opticId: string) => {
+    const config: LinkConfig = { ...methodAConfig(), left: opticEnd(opticId) };
+    const geom = layoutLink(config, evaluateLink(config, catalog), catalog, 'horizontal');
+    const st = geom.stations.find((s) => s.kind === 'optic');
+    return st ? st.slots.map((s) => s.tag ?? '') : [];
+  };
+
+  it('labels SR4: Tx on 1–4, Rx on 9–12, unused fibres blank', () => {
+    expect(tagsAt('qsfp28-100g-sr4')).toEqual(['Tx', 'Tx', 'Tx', 'Tx', '', '', '', '', 'Rx', 'Rx', 'Rx', 'Rx']);
+  });
+
+  it('uses the optic’s own words on BiDi (TR / RT)', () => {
+    expect(tagsAt('qsfpdd-400g-sr4.2')).toEqual(['TR', 'TR', 'TR', 'TR', '', '', '', '', 'RT', 'RT', 'RT', 'RT']);
+  });
+
+  it('tags every fibre an optic uses, and only those', () => {
+    for (const o of catalog.optics.filter((x) => x.mpo)) {
+      const tags = tagsAt(o.id);
+      const used = new Set(o.mpo!.lanes.flatMap((l) => [l.tx, l.rx]));
+      tags.forEach((t, i) => expect(Boolean(t), `${o.id} position ${i + 1}`).toBe(used.has(i + 1)));
+    }
+  });
+});
