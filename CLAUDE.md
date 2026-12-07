@@ -14,7 +14,7 @@ The owner works in sales, not engineering. Explain things plainly, give clear "h
   - Use the colours and fonts from `/brand` only.
   - Never put the company name, logo or wordmark in the UI, metadata, PDF export or README.
   - The site has its own Polarity Trace logo (`src/ui/Logo.tsx`, same drawing in `public/favicon.svg`). It may also use the TIA fibre colour orange `#F28C28`, as approved by the owner. The verdict pill and banner use TIA green `#2E9E4F` (works), TIA orange (works with warnings) and brand coral (does not work), also owner-approved.
-- **No backend, nothing stored.** All state lives in the URL so links are shareable.
+- **No backend.** The link lives in the URL so links are shareable. Only this browser's own preferences (light/dark mode, fibre type) are kept in localStorage via `src/ui/prefs.ts` (owner, 2026-12-07); a link in the URL always wins.
 - **Mobile matters.** Shared links will often be opened on phones.
 
 ## Standards and references

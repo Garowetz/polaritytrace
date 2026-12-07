@@ -5,7 +5,7 @@ import { evaluateLink, modulePortMap, NO_EQUIPMENT, resolveLink, suggestFixes, U
 import styles from './App.module.css';
 import { Canvas, type Focus } from './Canvas';
 import { Builder, pickerForBox, presetFor } from './Builder';
-import type { PickerTarget } from './choices';
+import { linkFibre, setFibre, type PickerTarget } from './choices';
 import { StepControls, VerdictStrip } from './Controls';
 import { partsColumns } from './describe';
 import { pdfContent } from './pdfContent';
@@ -13,11 +13,10 @@ import { Footer } from './Footer';
 import { layoutLink } from './layout';
 import { Logo } from './Logo';
 import { PartsCard } from './Parts';
+import { readFibre, readTheme, writeFibre, writeTheme, type Theme } from './prefs';
 import { savePicture } from './savePicture';
 import { asksForLink, decodeLink, encodeLink } from './urlState';
 import { useMediaQuery } from './useMediaQuery';
-
-type Theme = 'light' | 'dark';
 
 const STEP_MS = 2200;
 
@@ -37,11 +36,18 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
 
 const defaultConfig = () => (presets.find((p) => p.id === DEFAULT_PRESET) ?? presets[0]).config;
 
+/** The first link with no link in the URL: the default, in the fibre type this browser last used. */
+function startConfig(): LinkConfig {
+  const base = defaultConfig();
+  const fibre = readFibre();
+  return fibre && fibre !== linkFibre(base) ? setFibre(catalog, base, fibre) : base;
+}
+
 export function App() {
-  // Lab (dark) mode by default. Theme is per-session only: nothing is stored.
-  const [theme, setTheme] = useState<Theme>('dark');
+  // Lab (dark) mode unless this browser last chose light mode.
+  const [theme, setTheme] = useState<Theme>(readTheme);
   // The link comes from the URL when there is a usable one.
-  const [config, setConfig] = useState<LinkConfig>(() => decodeLink(window.location.search, catalog, presets) ?? defaultConfig());
+  const [config, setConfig] = useState<LinkConfig>(() => decodeLink(window.location.search, catalog, presets) ?? startConfig());
   const [badLink, setBadLink] = useState(
     () => asksForLink(window.location.search) && !decodeLink(window.location.search, catalog, presets),
   );
@@ -60,7 +66,18 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    writeTheme(theme);
   }, [theme]);
+
+  // Remember the fibre type once the user changes the link. Just opening a
+  // shared link does not change what this browser remembers.
+  const fibre = linkFibre(config);
+  const openedFibre = useRef<string | null>(fibre);
+  useEffect(() => {
+    if (fibre === openedFibre.current) return;
+    openedFibre.current = null;
+    writeFibre(fibre);
+  }, [fibre]);
 
   // Keep the URL in step with the link, without adding browser history.
   useEffect(() => {
