@@ -719,10 +719,10 @@ All MPO positions are looking into the module receptacle, keyway up. Unless note
 
 | Optic | Connector | Polish | Status |
 |---|---|---|---|
-| 400GBASE-SR8 (QSFP-DD/OSFP) | MPO-16 | **APC** | VERIFIED (Arista "MPO-16 APC"; third-party listings; one blog claims UPC, OEM wins) |
-| 400GBASE-SR4 / VR4 (802.3db) | MPO-12 | **APC** | PARTIAL (Arista; third-party OSFP-400G-SR4 "MPO-12 (APC)") |
-| 800G SR8 / VR8 | MPO-16 | APC (expected) | UNVERIFIED per part |
-| 800G 2×SR4 / 2×VR4 | 2× MPO-12 | APC (expected) | UNVERIFIED per part |
+| 400GBASE-SR8 (QSFP-DD/OSFP) | MPO-16 | **APC** | VERIFIED (Arista "MPO-16 APC"; Cisco QDD-400G-SR8-S "MPO-16 MMF APC"; one blog claims UPC, OEM wins) |
+| 400GBASE-SR4 / VR4 (802.3db) | MPO-12 | **APC** | PARTIAL (Arista; third-party OSFP-400G-SR4 "MPO-12 (APC)"; Cisco QDD-400G-VR4 "MPO-12 MMF APC". Audit 2026-12-07: no OEM row for an SR4 part found, VR4 only) |
+| 800G SR8 / VR8 | MPO-16 | **APC** | PARTIAL (audit 2026-12-07: Cisco OSFP-800G-VR8P "MMF MPO-16 APC"; Arista OSFP-800G-VSR8 "MPO-16 APC connector". No single-MPO-16 part sold as SR8 found yet) |
+| 800G 2×SR4 / 2×VR4 | 2× MPO-12 | **APC** | VERIFIED (audit 2026-12-07: Arista OSFP/QDD-800G-2VSR4 "Dual MPO-12 APC"; Cisco OSFP-800G-VR8 and QDD-800G-VR8 "Dual MPO-12 APC") |
 | 400G SR4.2 BiDi | MPO-12 | **UPC** | PARTIAL (Arista UPC; one third party says APC) |
 
 - **Singlemode MPO shipping UPC:** none found (400G-DR4 is MPO-12 APC per Arista and third parties). UNVERIFIED that none exist.
@@ -783,11 +783,16 @@ All MPO positions are looking into the module receptacle, keyway up. Unless note
 | 400GBASE-SR8 (Cl. 138, 802.3cm) | **Option B:** MPO-16 single row; **Option A:** MPO-24 two-row | MMF | 100 m OM4 † | Option A: "sixteen active lanes within 24 total positions. The four center positions in each row are unused. The transmit optical lanes occupy the leftmost four positions in each row" — this is the "24F carrying 16" case. Cisco QDD-400G-SR8-S: "MPO16 APC MMF 100m".\[8\]\[34\]\[37\]\[40\] |
 | 800GBASE-DR8 / DR8-2 (Cl. 124 via 802.3df) | MPO-16 APC (offset key) | SMF | 500 m / 2 km † | IEEE text above\[41\] |
 | 800G 2×SR4 / 2×DR4 twin-port OSFP (NVIDIA) | **Two** MPO-12/APC | MMF / SMF | 2×SR4 50 m (NVIDIA MMA4Z00-NS title); 2×DR4 500 m | Each MPO uses the §6.2 lane rule; Type-B crossover cords; 1:2 splitter cords also used\[42\]\[43\] |
-| 800G SR8 single MPO-16 | MPO-16 | MMF | † | Lane rule as MPO-16 above (PARTIAL for exact lane numbering) |
+| 800G SR8 single MPO-16 | MPO-16 | MMF | † | Lane rule and lane pairing as MPO-16 above (VERIFIED, audit 2026-12-07) |
 
-**Lane numbering within the Tx/Rx blocks** (which Tx lane is in which position) differs between figures (QSFP-DD versus some IEEE drafts). Status: PARTIAL. The engine should test by **position sets** (Tx block → Rx block) and not by lane number.
+**Lane numbering within the Tx/Rx blocks** (which Tx lane is in which position). Status: **VERIFIED (audit 2026-12-07)**; previously PARTIAL.
+- Juniper "800G Optics and Cables Guide", Connector Types, MPO-16/APC: "The Tx channels are denoted as Tx1, Tx2, … and Tx8 from left to right. … The Rx channels are denoted as Rx1, Rx2, … and Rx8 from right to left." Figure 1: "red dots TX1 to TX8 … blue dots RX8 to RX1". Its Dual MPO-12 figure: "TX1-TX4-RX4-RX1 on left; TX5-TX8-RX8-RX5 on right".
+- QSFP-DD MSA MPO-16 one-row figure (read in revision 2): Tx 1–8 then Rx 8…1.
+- The IEEE texts give only the position sets, not lane numbers: Nowell (802.3df, July 2022) "transmit optical lanes occupy the leftmost eight positions … receive … the rightmost eight". Swanson (802.3cm, May 2018, slide 12): "For 400G-SR8 it is recommended that the lane assignments outlined in QSFP-DD be used." So the earlier "figures differ" worry has no IEEE figure behind it: IEEE defers to the QSFP-DD numbering.
+- Result: lane *k* = Tx position *k*, Rx position 17−*k*. The pairing holds in either viewing direction (a mirror keeps Tx *k* opposite Rx *k*), so it does not depend on the Juniper page's unstated view. A Type B 16F cable (f(i) = 17−i) keeps every lane on its own partner. The engine already used this; tests now pin it (`mpo16.test.ts`, "MPO-16 lane pairing").
+- 2×400G DR4 on one MPO-16: lanes 1–4 (Tx 1–4, Rx 16–13) are the first 400G port and lanes 5–8 the second, following QSFP-DD MSA Table 15 grouping (Tx1–Tx4 → port 1) and Juniper's dual-MPO figure.
 
-- **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). **PARTIAL:** the 2×DR4 lane-to-fibre table is in Juniper's login-only spec PDF and has not been checked.
+- **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). **Audit 2026-12-07:** Juniper's public 800G guide numbers MPO-16 Tx1–Tx8 left to right and Rx1–Rx8 right to left (see lane numbering above), matching the DR8 map. The part's own login-only spec PDF was still not read.
 
 ### 6.4 Dual CS / SN / MDC multi-port optics (QSFP-DD MSA Table 15)
 **Status:** VERIFIED for the port grouping (QSFP-DD MSA Rev 7.1 Table 15; Cisco and Arista use these MSAs).\[38\] The per-port Tx/Rx position follows the duplex convention (PARTIAL).
@@ -1044,7 +1049,7 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 | 7 | Corning "Universal" wiring | Unchanged; not modelled |
 | 8 | Harness leg labelling | Leg/position mapping VERIFIED; A/B ferrule convention not standardised (§5.4) |
 | 9 | Duplex Tx side; SN/MDC | Tx-left VERIFIED for QSFP family, PARTIAL for SFP (§6.6). SN/MDC out of v1 scope |
-| 10 | MPO-16 lane numbering inside Tx/Rx blocks | Unchanged; test by position sets |
+| 10 | MPO-16 lane numbering inside Tx/Rx blocks | **Resolved 2026-12-07:** lane k = k and 17−k (§6.3) |
 | 11 | Reaches † | Most re-verified (§6.7); remaining † listed there |
 | 12 | Colours | 13–16 VERIFIED; fibre 20 tracer still PARTIAL (§10) |
 | 13 | A-to-B terminology | **Resolved:** label "A-to-B (standard)" with tooltip |
@@ -1061,11 +1066,29 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 5. **SFP MSA (INF-8074i) figure for the Tx side.** Only a secondary summary was read (§6.6).
 6. **Harness A/B ferrule convention.** Not standardised; keep it configurable (§5.4).
 7. **MPO-16 adapter availability** (aligned vs opposed key), and confirmation that no Type C MPO-16 exists (§2.5).
-8. **Per-part polish** for 800G SR8/VR8 and 2×SR4/2×VR4, and the SR4.2 UPC vs APC conflict (§6.0).
+8. **Per-part polish** for 800G SR8 (VR8 and 2×SR4/2×VR4 now found as APC, 2026-12-07), 400G SR4 (VR4 found as APC), and the SR4.2 UPC vs APC conflict (§6.0).
 9. **Fibre-20 tracer alternative (yellow)**, and whether a TIA-598-E is in ballot (§10).
 10. **Remaining † reaches** in §6.7, plus the TIA FOTC table conflicts on 100GBASE-SR4 and 400GBASE-SR4.
 11. **MPO-32** polarity maps (unchanged; out of scope).
 12. **Corning "Universal" wiring** internal map (unchanged; not modelled).
+
+### 11a. Audit of PARTIAL and UNVERIFIED parts (2026-12-07)
+Every optic, cable and module flagged PARTIAL or UNVERIFIED was checked against what could be read publicly. **No engine fibre map was found to be wrong.** Changes are status and source updates plus tests that pin the checked maps.
+
+| Part(s) | What was checked | Outcome |
+|---|---|---|
+| 400G SR8, 800G DR8 / 2×DR4 (MPO-16) | Lane pairing inside the Tx/Rx blocks | Engine map lane *k* = *k*, 17−*k* confirmed (Juniper 800G guide; IEEE defers to QSFP-DD). Both now VERIFIED. Test added. |
+| 800G SR8 (MPO-16) | APC polish | Cisco and Arista list their MPO-16 VR8 parts as APC; no part sold as "SR8" found. UNVERIFIED → PARTIAL. |
+| 400G SR4 (MPO-12) | APC polish | Only VR4 rows found (Cisco, APC). Stays PARTIAL. |
+| 100G SR10 (MPO-24) and the recent fix | All ten lanes against the Cisco CPAK table (§6.9) | Engine puts lane *k* on fibres 1+*k* (Rx) and 13+*k* (Tx) for every lane, as Cisco lists. Test extended from lane 1 to all ten. Already VERIFIED. |
+| SR10 breakout module | Product pinout | Not found. Tripp Lite N484-1M24-LC12 and N482 sheets say "Ports 12", no fibre map; Cisco CXP sheet gives no per-fibre table. Stays UNVERIFIED. |
+| Generic MPO-24 port | Derived from SR10 | No source for all 24 fibres; stays PARTIAL (derived). |
+| Duplex LC optics (10G SR/LR, 25G SR/LR, 50G SR, 100G LR4/CWDM4/SWDM4, 400G FR4) | Which bore is Tx on SFP-family modules (R3-O4) | SFF-8432 (mechanical) and SFF-8431 (electrical) were read; neither shows the optical bores. INF-8074i not reachable. Their channel verdicts do not depend on it (Tx = B, Rx = A). Stay PARTIAL. |
+| MPO-16 Type A / B cables | 1→1 and 1→16 | Only a vendor polarity guide with a garbled 16F figure (reads as 16…1 for Method B). Consistent, not enough to verify. Stay PARTIAL. |
+| MPO-24 Type B / C cables | 1→24 and 1→14 | TIA-568.3-E still paywalled; vendor guides read had no clean 24F table. Stay PARTIAL. |
+| Type B2 / BN / AF / U1-8F / 24F straight cassettes; U1-16 / U1-16 CS / U1-24 / U1-24·16F modules | Published product maps | No new non-competitor source found. Unchanged. |
+| CS cords | CS behaves like LC | Only Senko's note (§5.2). Unchanged. |
+| 800G twin-MPO optics (out of v1) | Polish | 2×SR4/2×VR4 and 2×DR4 confirmed APC (Cisco, Arista). Lane map unchanged. |
 
 ---
 
@@ -1159,6 +1182,19 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 - Metro Sales Solutions, "Fiber Polarity in MPO/Cassette Systems"; LANshack cassette tutorial
 - EDGE Optic, "MTP MPO cables – All Basics You need to know"
 - Competitor (cross-check only): Belden-branded "Precision OT" pages; FS.com white paper reproducing TIA-568.3-D 24F tables; competitor "Method B – Far End" 24F cassette listing
+
+### Audit sources (2026-12-07)
+- Juniper, "800G Optics and Cables Guide": Connector Types — https://www.juniper.net/documentation/us/en/hardware/800g-optics-cables-guide/optics/topics/concept/800g-connector-types.html ; FAQs — https://www.juniper.net/documentation/us/en/hardware/800g-optics-cables-guide/optics/topics/concept/800g-optics-faqs.html
+- IEEE P802.3df, Nowell, "IEEE MDI Considerations for 802.3df" (July 2022) — https://www.ieee802.org/3/df/public/22_07/nowell_3df_01b_2207.pdf
+- IEEE 802.3cm, Swanson, "400G-SR8 MDI Definition and Lane Assignments" (May 2018) — https://grouper.ieee.org/groups/802/3/cm/public/May18/swanson_3cm_01_0518.pdf
+- Cisco 400G QSFP-DD data sheet — https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html
+- Cisco OSFP 800G data sheet — https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/osfp-800g-transceiver-modules-ds.html
+- Cisco QSFP-DD800 data sheet — https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/qsfp-dd800-transceiver-modules-ds.html
+- Arista, "800G Transceivers and Cables Q&A" — https://www.arista.com/assets/data/pdf/Datasheets/Arista-800G_Optics_FAQ.pdf
+- Cisco 100GBASE CXP data sheet (no per-fibre table) — https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-734364.pdf
+- Tripp Lite N484-1M24-LC12 spec sheet (no fibre map) — https://www.markertek.com/Attachments/Specifications/TRIPPLITE/N484-1M24-LC12-Specifications.pdf
+- SFF-8432 SFP+ Module and Cage (no optical bore figure) — https://www.prolabs.com/Themes/MyTheme/Content/files/SFF-8432-SFP-Module-and-Cage.pdf
+- Not reachable from the research tools: QSFP-DD MSA Hardware Rev 7.1 PDF (qsfp-dd.com), INF-8074i.
 
 ### Revision 3 sources
 

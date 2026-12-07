@@ -31,6 +31,14 @@ describe('two-row optic receptacle', () => {
     const m = receptacleMap(24);
     expect([apply(m, lane1.rx), apply(m, lane1.tx)]).toEqual([2, 14]);
   });
+
+  it('puts every SR10 lane k on cable fibres 1 + k (Rx) and 13 + k (Tx), stacked, as in the Cisco CPAK table', () => {
+    const lanes = catalog.optics.find((o) => o.id === 'cfp-100g-sr10')!.mpo!.lanes;
+    const m = receptacleMap(24);
+    expect(lanes.map((l) => [l.lane, apply(m, l.rx), apply(m, l.tx)])).toEqual(
+      Array.from({ length: 10 }, (_, i) => [i + 1, i + 2, i + 14]),
+    );
+  });
 });
 
 describe('100G SR10 on MPO-24', () => {
