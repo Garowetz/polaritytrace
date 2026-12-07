@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Preset } from '../data/presets';
 import { defaultPolish, NO_EQUIPMENT, type CableConfig, type Catalog, type Fibre, type LinkConfig, type Polish, type Side } from '../engine';
 import styles from './Builder.module.css';
-import { applyChoice, cordsFor, forFibre, genericMpoFor, linkFibre, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId, setFibre, sideTitle, type PickerTarget } from './choices';
+import { applyChoice, cordsFor, forFibre, genericMpoFor, linkFibre, opticGroups, opticMisfit, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableOptics, selectedId, setFibre, sideTitle, type OpticSpot, type PickerTarget } from './choices';
 import { frontCount } from './describe';
 import { AdapterMini, CassetteMini, CordMini, NoneMini, OpticMini, TrunkMini } from './MiniDiagram';
 import { Picker, type TileGroup } from './Picker';
@@ -183,6 +183,27 @@ const CASSETTE_GROUPS: { title: string; ids: string[] }[] = [
 ];
 const rank = (ids: string[], id: string) => (ids.includes(id) ? ids.indexOf(id) : ids.length);
 
+/**
+ * The one optic list, shown the same way on the End card and on both Plugged
+ * into cards. Optics that cannot go in this spot stay in the list, greyed out
+ * with the reason, so the lists match everywhere.
+ */
+function opticTiles(catalog: Catalog, spot: OpticSpot, config: LinkConfig, t: PickerTarget): TileGroup[] {
+  return opticGroups(forFibre(pickableOptics(catalog), linkFibre(config), selectedId(config, t))).map((g) => ({
+    title: `Optics · ${g.title}`,
+    tiles: g.optics.map((x) => ({
+      id: x.id,
+      label: x.label,
+      blurb: x.blurb,
+      learnMore: x.learnMore,
+      tag: `${x.mpo ? x.connector : 'LC duplex'} · ${fibreName(x.fibre)}`,
+      underReview: !x.verified,
+      disabled: opticMisfit(x, spot),
+      picture: <OpticMini optic={x} />,
+    })),
+  }));
+}
+
 function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): { title: string; groups: TileGroup[] } {
   if (t.what === 'trunk') {
     const prints = [...new Set(catalog.trunks.map((x) => x.footprint))];
@@ -248,18 +269,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
             picture: <AdapterMini adapter={a} />,
           })),
         },
-        {
-          title: 'MPO optics, plugged straight into the cable',
-          tiles: forFibre(pickableMpoOptics(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
-            id: x.id,
-            label: x.label,
-            blurb: x.blurb,
-            learnMore: x.learnMore,
-            tag: `${x.connector} · ${fibreName(x.fibre)}`,
-            underReview: !x.verified,
-            picture: <OpticMini optic={x} />,
-          })),
-        },
+        ...opticTiles(catalog, 'end', config, t),
       ],
     };
   }
@@ -306,18 +316,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
               },
             ]
           : []),
-        {
-          title: 'MPO optics',
-          tiles: forFibre(pickableMpoOptics(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
-            id: x.id,
-            label: x.label,
-            blurb: x.blurb,
-            learnMore: x.learnMore,
-            tag: `${x.connector} · ${fibreName(x.fibre)}`,
-            underReview: !x.verified,
-            picture: <OpticMini optic={x} />,
-          })),
-        },
+        ...opticTiles(catalog, 'panel', config, t),
       ],
     };
   }
@@ -345,17 +344,20 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
     title: `What ${where} plugs into`,
     groups: [
       {
-        title: 'Equipment',
-        tiles: forFibre(pickableEquipment(catalog), linkFibre(config), selectedId(config, t)).map((x) => ({
-          id: x.id,
-          label: x.generic ? 'Equipment port' : `${x.label} optics`,
-          blurb: x.blurb,
-          learnMore: x.learnMore,
-          tag: x.generic ? 'Tx | Rx' : fibreName(x.fibre),
-          underReview: !x.verified,
-          picture: <OpticMini optic={x} />,
-        })),
+        title: 'Equipment port',
+        tiles: pickableEquipment(catalog)
+          .filter((x) => x.generic)
+          .map((x) => ({
+            id: x.id,
+            label: 'Equipment port',
+            blurb: x.blurb,
+            learnMore: x.learnMore,
+            tag: 'Tx | Rx',
+            underReview: !x.verified,
+            picture: <OpticMini optic={x} />,
+          })),
       },
+      ...opticTiles(catalog, 'module', config, t),
       {
         title: 'Nothing',
         tiles: [
