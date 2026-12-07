@@ -1,6 +1,6 @@
 import { GENERIC_PORT } from '../data/optics';
 import { cassetteEnd, opticEnd } from '../data/presets';
-import { NO_EQUIPMENT, type AdapterType, type CassetteEnd, type Catalog, type EndConfig, type Fibre, type LinkConfig, type OpticEnd, type Side } from '../engine';
+import { NO_EQUIPMENT, type AdapterType, type CassetteEnd, type Catalog, type EndConfig, type Fibre, type LinkConfig, type OpticDef, type OpticEnd, type Side } from '../engine';
 
 // What each picker offers, and how a choice changes the link. No polarity
 // decisions here: the engine judges whatever the person builds.
@@ -12,6 +12,59 @@ export const sideTitle = (s: Side) => (s === 'left' ? 'End A' : 'End B');
 export const pickableCassettes = (c: Catalog) => c.cassettes.filter((x) => !x.fixtureOnly);
 export const pickableMpoOptics = (c: Catalog) => c.optics.filter((o) => o.inV1 && o.mpo && !o.generic);
 export const pickableEquipment = (c: Catalog) => c.optics.filter((o) => o.inV1 && !o.mpo);
+
+/** Every optic that can be picked, generic equipment ports left out. */
+export const pickableOptics = (c: Catalog) => c.optics.filter((o) => o.inV1 && !o.generic);
+
+/** Top speed in Gb/s, e.g. "40 or 100 Gb/s" is 100. */
+export function opticSpeed(o: OpticDef): number {
+  const nums = (o.speed.split('Gb/s')[0].match(/\d+/g) ?? []).map(Number);
+  return nums.length ? Math.max(...nums) : 0;
+}
+
+// The shared optic list, by speed. Both the End card and the Plugged into card use it.
+const SPEED_GROUPS: { title: string; max: number }[] = [
+  { title: '10G and 25G', max: 25 },
+  { title: '40G and 50G', max: 50 },
+  { title: '100G', max: 100 },
+  { title: '200G and 400G', max: 400 },
+  { title: '800G', max: Infinity },
+];
+
+const FIBRE_ORDER = (f: Fibre | null) => (f === 'MMF' ? 0 : f === 'SMF' ? 1 : 2);
+
+/**
+ * All pickable optics grouped by speed. Within a group: multimode first, then
+ * singlemode; duplex LC before MPO; then data order. Empty groups are left out,
+ * so a fibre filter can drop optics without leaving empty headings.
+ */
+export function opticGroups(optics: readonly OpticDef[]): { title: string; optics: OpticDef[] }[] {
+  const order = new Map(optics.map((o, i) => [o.id, i]));
+  return SPEED_GROUPS.map((g, i) => ({
+    title: g.title,
+    optics: optics
+      .filter((o) => opticSpeed(o) <= g.max && (i === 0 || opticSpeed(o) > SPEED_GROUPS[i - 1].max))
+      .sort(
+        (x, y) =>
+          FIBRE_ORDER(x.fibre) - FIBRE_ORDER(y.fibre) ||
+          Number(Boolean(x.mpo)) - Number(Boolean(y.mpo)) ||
+          order.get(x.id)! - order.get(y.id)!,
+      ),
+  })).filter((g) => g.optics.length > 0);
+}
+
+/** Where an optic is being picked: in place of a module, on a module's patch cords, or behind an adapter panel. */
+export type OpticSpot = 'end' | 'module' | 'panel';
+
+/** Why this optic cannot go here, in plain words, or undefined if it can. */
+export function opticMisfit(o: OpticDef, spot: OpticSpot): string | undefined {
+  if (o.mpo && spot === 'module')
+    return 'MPO optic: it plugs straight into the MPO cable, not into a module. Tap Module and pick it there, in place of the module.';
+  if (!o.mpo && spot === 'end')
+    return 'Duplex LC optic: it needs a module and patch cords. Pick a module, then choose this optic under Plugged into.';
+  if (!o.mpo && spot === 'panel') return 'Duplex LC optic: it cannot take an MPO patch cord. Use a module instead of the adapter panel.';
+  return undefined;
+}
 
 const equipmentConnector = (c: Catalog, id: string) => c.optics.find((o) => o.id === id)?.connector ?? 'LC';
 

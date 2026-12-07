@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
 import { presets } from '../data/presets';
 import { evaluateLink } from '../engine';
-import { applyChoice, cordsFor, pickableCassettes, pickableEquipment, pickableMpoOptics, selectedId } from './choices';
+import { applyChoice, cordsFor, opticGroups, opticMisfit, pickableCassettes, pickableEquipment, pickableMpoOptics, pickableOptics, selectedId } from './choices';
 
 const methodA = presets.find((p) => p.id === 'method-a')!.config;
 
@@ -34,5 +34,53 @@ describe('picker choices', () => {
     const breakout = presets.find((p) => p.id === 'sr4-breakout')!.config;
     const c = applyChoice(catalog, breakout, { what: 'equipment', side: 'right' }, 'generic-duplex');
     expect(c.right.kind === 'cassette' && c.right.patchedPorts).toBeUndefined();
+  });
+});
+
+describe('shared optic list', () => {
+  const groups = opticGroups(pickableOptics(catalog));
+  const ids = groups.flatMap((g) => g.optics.map((o) => o.id));
+
+  it('holds every pickable optic once, duplex and MPO alike, and no generic ports', () => {
+    const expected = catalog.optics.filter((o) => o.inV1 && !o.generic).map((o) => o.id);
+    expect([...ids].sort()).toEqual([...expected].sort());
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('sfp-10g-sr');
+    expect(ids).toContain('qsfp28-100g-sr4');
+  });
+
+  it('groups by speed, slowest first, with no empty groups', () => {
+    expect(groups.map((g) => g.title)).toEqual(['10G and 25G', '40G and 50G', '100G', '200G and 400G', '800G']);
+    for (const g of groups) expect(g.optics.length).toBeGreaterThan(0);
+    const of = (id: string) => groups.find((g) => g.optics.some((o) => o.id === id))!.title;
+    expect(of('sfp-10g-lr')).toBe('10G and 25G');
+    expect(of('qsfp-40g-sr4')).toBe('40G and 50G');
+    expect(of('qsfp-40-100g-srbd')).toBe('100G');
+    expect(of('cfp-100g-sr10')).toBe('100G');
+    expect(of('qsfpdd-400g-dr4')).toBe('200G and 400G');
+    expect(of('osfp-800g-sr8')).toBe('800G');
+  });
+
+  it('puts multimode before singlemode, and duplex before MPO, in each group', () => {
+    for (const g of groups) {
+      const key = g.optics.map((o) => (o.fibre === 'MMF' ? 0 : 2) + (o.mpo ? 1 : 0));
+      expect(key).toEqual([...key].sort((a, b) => a - b));
+    }
+  });
+
+  it('a fibre filter leaves no empty groups', () => {
+    const mm = opticGroups(pickableOptics(catalog).filter((o) => o.fibre === 'MMF'));
+    for (const g of mm) expect(g.optics.every((o) => o.fibre === 'MMF') && g.optics.length > 0).toBe(true);
+  });
+
+  it('greys out optics that cannot go in a spot, with a reason', () => {
+    const sr = catalog.optics.find((o) => o.id === 'sfp-10g-sr')!;
+    const sr4 = catalog.optics.find((o) => o.id === 'qsfp28-100g-sr4')!;
+    expect(opticMisfit(sr, 'module')).toBeUndefined();
+    expect(opticMisfit(sr4, 'module')).toMatch(/MPO optic/);
+    expect(opticMisfit(sr4, 'end')).toBeUndefined();
+    expect(opticMisfit(sr, 'end')).toMatch(/needs a module/);
+    expect(opticMisfit(sr4, 'panel')).toBeUndefined();
+    expect(opticMisfit(sr, 'panel')).toMatch(/MPO patch cord/);
   });
 });
