@@ -51,7 +51,7 @@ export interface TrunkDef extends Described, Sourced {
 }
 
 /** stacked: each port is one top-row and the fibre right below it (MPO-24, SR10 style). */
-export type Transition = 'straight' | 'U1' | 'U2' | 'B2' | 'BN' | 'AF' | 'U1-row' | 'stacked';
+export type Transition = 'straight' | 'U1' | 'U2' | 'B2' | 'BN' | 'AF' | 'U1-row' | 'stacked' | 'BO';
 
 export interface FrontPort {
   port: number;
@@ -288,6 +288,8 @@ export type MethodId =
   | 'breakout-U'
   | 'direct-A24'
   | 'breakout-A24'
+  | 'breakout-BO'
+  | 'BO'
   | 'array-A'
   | 'array-B'
   | 'array-C';

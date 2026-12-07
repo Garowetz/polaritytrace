@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-27. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
+Updated 2026-12-07. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
 
 ## Where we are
 
@@ -49,7 +49,8 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 1. **8-port CS module (MPO-16) wiring.** The site assumes universal-style pairing (port p = MPO p and 17−p), so 800G DR8 breakout to 8 × 100G DR works through a Type B trunk with CS-to-LC A-to-A cords. If "1 to 1, 2 to 2" means straight wiring, DR8 breakout fails with every cord and trunk. Waiting on the product drawing or the owner's reading. The straight-wiring change is kept in git stash "cs-16 straight wiring".
 2. **Key up / key down.** The owner finds it confusing; it needs a plain explanation before it goes into Polarity Maps or onto the drawing (key bumps on the plugs wait on this).
 3. **SR10 module wiring.** Confirm against the real breakout module's drawing: 10 ports or 12 ports with the ends empty, and which fibre of each stacked pair is the A side (decides A-to-A or standard cords). Owner has the part numbers in another chat.
-4. **Research, for the separate research chat:** R3-O8 (Juniper), the R3-O2 U2 TIA statement, MPO-24 adapter row swap, confirming F-U1-24-A.
+4. **8F breakout module (`cas-bo-8`, reference §4.3b).** Added 2026-12-07 from the owner's product fibre table: same pairs as U1 8F but A/B swapped in each port, so SR4 breakout works with standard A-to-B cords. PARTIAL until a drawing or front-view check confirms fibre 1 exits the left jack of port 1. Also open: is the owner's 12F "U1" module wired the same way (swapped), or as true U1?
+5. **Research, for the separate research chat:** R3-O8 (Juniper), the R3-O2 U2 TIA statement, MPO-24 adapter row swap, confirming F-U1-24-A.
 
 ## Next steps
 

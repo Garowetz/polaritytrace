@@ -173,6 +173,26 @@ export const cassettes: readonly CassetteDef[] = [
   },
   {
     kind: 'cassette',
+    id: 'cas-bo-8',
+    label: 'Breakout module, 8F',
+    blurb: 'Base-8 breakout: 4 ports, MPO 12,1,11,2,10,3,9,4 → LC 1–8. Same pairs as U1 8F, A and B swapped.',
+    learnMore:
+      'Built for 40G/100G SR4 → 4 × 10G/25G over a Type B trunk with standard A-to-B cords. Port p: ' +
+      'A (Rx) = MPO 13−p, B (Tx) = MPO p, so fibre 1 exits the left jack of port 1 (front view, latch up). ' +
+      'Do not pair it with a U1 cassette at the far end of a duplex link: one swap without the other fails.',
+    footprint: 'MPO-12',
+    positions: 12,
+    litPositions: BASE8,
+    transition: 'BO',
+    rearAdapter: 'A',
+    frontConnector: 'LC',
+    frontMap: fromLcOrder([12, 1, 11, 2, 10, 3, 9, 4]),
+    source: "polarity-reference §4.3b (owner's product fibre table, Table 1 'Fiber Scheme')",
+    verified: false,
+    status: 'PARTIAL',
+  },
+  {
+    kind: 'cassette',
     id: 'cas-u1-16',
     label: 'Universal cassette (U1), 16F',
     blurb: 'One MPO-16, 8 ports: port p = MPO p and 17−p. Derived, not a published TIA transition.',

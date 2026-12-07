@@ -35,6 +35,10 @@ const NOTES: Record<string, string[]> = {
   'cas-u2-12': ['Not in our range. Key-up/key-up rear adapter, so it cannot be built in APC. Keep it?'],
   'cas-af-12': ['Vendor variant. Keep it?'],
   'cas-u1-8': ['Wiring from competitor sources only. Check against our own Base-8 U1 drawing.'],
+  'cas-bo-8': [
+    'Our 8F breakout module, from its fibre table. Same fibre pairs as U1 8F, but fibre 12 is on the A (Rx) side of port 1, so SR4 breakout works with standard A-to-B cords.',
+    'To verify: on the front, latch up, port 1 fibre 1 (blue) should come out of the left jack.',
+  ],
   'cas-u1-16': ['Wiring derived by extending U1 to 16 fibres. No published TIA transition. Check against a product drawing.'],
   'cas-u1-16-cs': [
     'Our 8-port CS module. The site assumes universal-style wiring (port p = MPO p and 17−p), so 800G DR8 breakout works.',
