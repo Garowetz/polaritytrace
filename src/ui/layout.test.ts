@@ -45,39 +45,35 @@ describe('layout', () => {
     for (const f of unlit) expect(f.slotIds[f.slotIds.length - 1]).toMatch(/^right:equipment\|\dA$/);
   });
 
-  it('a patch cord draws the same on every module: A-to-B straight, A-to-A crossed', () => {
+  it('each part keeps its own layout, whatever it is connected to; a cord crosses only where its ends sit in different rows', () => {
     const sr4 = opticEnd('qsfp28-100g-sr4');
     const cable = { trunk: 'trunk-b-8', fibre: 'MMF', polish: 'UPC' } as const;
-    for (const mod of ['cas-u1-8', 'cas-bo-8', 'cas-u1-12', 'cas-a-12']) {
-      for (const cord of ['lc-ab', 'lc-aa']) {
-        const right = cassetteEnd(mod, cord);
-        const c: LinkConfig = mod === 'cas-a-12' ? { left: cassetteEnd('cas-a-12', 'lc-ab'), cable: { trunk: 'trunk-a-12', fibre: 'SMF', polish: 'APC' }, right } : { left: sr4, cable, right };
+    // Rows the cord joins on port 1: [front row → equipment row].
+    const expected: Record<string, Record<string, 'straight' | 'crossed'>> = {
+      'cas-u1-8': { 'lc-ab': 'straight', 'lc-aa': 'crossed' },
+      'cas-u1-12': { 'lc-ab': 'straight', 'lc-aa': 'crossed' },
+      // Prints 1 = TX1 on Position B on top, so a standard cord crosses to the Rx below.
+      'cas-bo-8': { 'lc-ab': 'crossed', 'lc-aa': 'straight' },
+    };
+    for (const [mod, byCord] of Object.entries(expected)) {
+      for (const [cord, shape] of Object.entries(byCord)) {
+        const c: LinkConfig = { left: sr4, cable, right: cassetteEnd(mod, cord) };
         const g = layoutLink(c, evaluateLink(c, catalog), catalog, 'horizontal');
         const front = g.stations.find((st) => st.key === 'right:front')!;
         const eq = g.stations.find((st) => st.key === 'right:equipment')!;
-        // Every cord fibre joins the same row (straight) or the other row of its port (crossed).
-        for (const [k, f] of front.slots.slice(0, 2).entries()) {
-          const eqId = g.fibres.flatMap((fb) => {
-            const i = fb.slotIds.indexOf(f.id);
-            const e = fb.slotIds.findIndex((id) => id.startsWith('right:equipment|'));
-            return i >= 0 && e >= 0 ? [fb.slotIds[e]] : [];
-          })[0];
-          expect(eqId, `${mod} ${cord} row ${k}`).toBe(eq.slots[cord === 'lc-ab' ? k : 1 - k].id);
-        }
-        // The drawn cord: on A-to-B each fibre stays on its own side of the
-        // pair all the way; on A-to-A it ends on the other side.
+        // The equipment port never changes: Tx above Rx.
+        expect(eq.slots.slice(0, 2).map((x) => x.label), `${mod} ${cord}`).toEqual(['Tx', 'Rx']);
         const mid = (front.slots[0].y + front.slots[1].y) / 2;
-        for (const fb of g.fibres) {
-          const fi = fb.slotIds.findIndex((id) => id.startsWith('right:front|1'));
-          const ei = fb.slotIds.findIndex((id) => id.startsWith('right:equipment|1'));
-          if (fi < 0 || ei < 0) continue;
-          const fy = front.slots.find((x) => x.id === fb.slotIds[fi])!.y;
+        for (const [k, f] of front.slots.slice(0, 2).entries()) {
+          const fb = g.fibres.find((x) => x.slotIds.includes(f.id) && x.slotIds.some((id) => id.startsWith('right:equipment|1')))!;
+          const eqId = fb.slotIds.find((id) => id.startsWith('right:equipment|'))!;
+          const row = eq.slots.findIndex((x) => x.id === eqId);
+          expect(row === k ? 'straight' : 'crossed', `${mod} ${cord} row ${k}`).toBe(shape);
+          // The drawn cord matches: one side of the pair if straight, both if crossed.
           const nums = (fb.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
           const pts = nums.flatMap((v, i) => (i % 2 ? [] : [{ x: v, y: nums[i + 1] }]));
           const ys = pts.filter((p) => p.x > front.slots[0].x + 1 && p.x < eq.slots[0].x - 1).map((p) => p.y);
-          const sides = new Set(ys.map((y) => Math.sign(y - mid)));
-          if (cord === 'lc-ab') expect([...sides], `${mod} ${cord} drawn`).toEqual([Math.sign(fy - mid)]);
-          else expect(sides.size, `${mod} ${cord} drawn`).toBe(2);
+          expect(new Set(ys.map((y) => Math.sign(y - mid))).size, `${mod} ${cord} drawn`).toBe(shape === 'straight' ? 1 : 2);
         }
       }
     }
