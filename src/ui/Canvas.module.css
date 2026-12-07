@@ -270,6 +270,21 @@
   stroke-width: 2px;
 }
 
+.tagLabel {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--surface-raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.horizontal .tagLabel {
+  font-size: 12px;
+}
+
 .roleLabel {
   font-size: 10px;
   font-weight: 700;

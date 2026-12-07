@@ -142,6 +142,9 @@ export function Canvas({ geom, focus, onHover, onPin, stepHop, animate, onBox, s
   );
 }
 
+/** Room for a Tx/Rx tag beside an optic fibre number on the wide drawing. */
+const TAG_STEP = 24;
+
 const NAMES: Record<BoxGeom['kind'], string> = {
   equipment: 'equipment',
   optic: 'optic',
@@ -272,6 +275,10 @@ function Station({
   const ports = station.kind === 'equipment';
   // Cable position numbers sit just off the fibre so they stay readable.
   const lift = station.kind === 'trunk' && !vertical ? { x: 0, y: -9 } : { x: 0, y: 0 };
+  // A wide drawing with Tx/Rx tags on the right-hand end: the tag comes first,
+  // so the number moves out past it.
+  const tagged = !vertical && station.labelDir > 0 && station.slots.some((s) => s.tag);
+  const numberShift = tagged ? TAG_STEP : 0;
 
   return (
     <g className={styles.station}>
@@ -292,8 +299,22 @@ function Station({
             <circle cx={s.x} cy={s.y} r={7.5} className={styles.slotHit} />
             <circle cx={s.x} cy={s.y} r={3.6} className={styles.dot} />
             {showNumbers && (
-              <text x={label.x + lift.x} y={label.y + lift.y} textAnchor={anchor} dominantBaseline="central" className={`${styles.posLabel} ${station.kind === 'trunk' && vertical ? styles.posTight : ''}`}>
+              <text x={label.x + lift.x + numberShift} y={label.y + lift.y} textAnchor={anchor} dominantBaseline="central" className={`${styles.posLabel} ${station.kind === 'trunk' && vertical ? styles.posTight : ''}`}>
                 {s.label}
+              </text>
+            )}
+            {s.tag && (
+              // Optic fibres: Tx or Rx reads to the left of the number on a wide
+              // drawing; on phones it sits one line further out, as the numbers
+              // are side by side there.
+              <text
+                x={vertical ? label.x : station.labelDir > 0 ? label.x : label.x - TAG_STEP}
+                y={vertical ? label.y + Math.sign(off) * 13 : label.y}
+                textAnchor={anchor}
+                dominantBaseline="central"
+                className={styles.tagLabel}
+              >
+                {s.tag}
               </text>
             )}
             {station.kind === 'front' && (
