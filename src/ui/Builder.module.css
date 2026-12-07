@@ -175,3 +175,19 @@
 .fibreRow .segmented {
   max-width: 360px;
 }
+
+/* Desktop: centred over the three cards (the middle card is the cable). */
+@media (min-width: 761px) {
+  .fibreRow {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .fibreRow .field {
+    justify-items: center;
+  }
+
+  .fibreRow .segmented {
+    width: 360px;
+  }
+}
