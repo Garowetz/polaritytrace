@@ -823,9 +823,6 @@ All MPO positions are looking into the module receptacle, keyway up. Unless note
 - 2×400G DR4 on one MPO-16: lanes 1–4 (Tx 1–4, Rx 16–13) are the first 400G port and lanes 5–8 the second, following QSFP-DD MSA Table 15 grouping (Tx1–Tx4 → port 1) and Juniper's dual-MPO figure.
 
 - **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). **Audit 2026-12-07:** Juniper's public 800G guide numbers MPO-16 Tx1–Tx8 left to right and Rx1–Rx8 right to left (see lane numbering above), matching the DR8 map. The part's own login-only spec PDF was still not read.
-**Lane numbering within the Tx/Rx blocks** (which Tx lane is in which position) differs between figures (QSFP-DD versus some IEEE drafts). Status: PARTIAL in general. The engine should test by **position sets** (Tx block → Rx block) and not by lane number. **For 800G DR8 / 2×DR4 on MPO-16 it is now VERIFIED (2026-12-07, below).**
-
-- **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). ~~**PARTIAL:** the 2×DR4 lane-to-fibre table is in Juniper's login-only spec PDF and has not been checked.~~ Superseded by the pinout check below.
 
 - **800G DR8 / 2×DR4 MPO-16 pinout (checked 2026-12-07). Status: VERIFIED.** Key up, looking into the receptacle: **Tx1–Tx8 on positions 1–8, left to right; Rx1–Rx8 on positions 16–9, right to left** (Rx8 on 9, next to Tx8; Rx1 on 16). Lane *k*: Tx = *k*, Rx = 17 − *k*. This is exactly the engine's `parallelLanes(8, 16)`; no change to the map was needed. Sources, all agreeing:
   1. QSFP-DD MSA MPO-16 one-row receptacle figure (Tx 1–8, Rx 8…1), already cited in §2.5 revision 2.\[38\]
@@ -1090,7 +1087,6 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 | 8 | Harness leg labelling | Leg/position mapping VERIFIED; A/B ferrule convention not standardised (§5.4) |
 | 9 | Duplex Tx side; SN/MDC | Tx-left VERIFIED for QSFP family, PARTIAL for SFP (§6.6). SN/MDC out of v1 scope |
 | 10 | MPO-16 lane numbering inside Tx/Rx blocks | **Resolved 2026-12-07:** lane k = k and 17−k (§6.3) |
-| 10 | MPO-16 lane numbering inside Tx/Rx blocks | **Resolved for 800G DR8 / 2×DR4:** VERIFIED (§6.3, 2026-12-07). SR8 parts still tested by position sets |
 | 11 | Reaches † | Most re-verified (§6.7); remaining † listed there |
 | 12 | Colours | 13–16 VERIFIED; fibre 20 tracer still PARTIAL (§10) |
 | 13 | A-to-B terminology | **Resolved:** label "A-to-B (standard)" with tooltip |
