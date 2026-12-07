@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Preset } from '../data/presets';
-import { defaultPolish, NO_EQUIPMENT, type CableConfig, type Catalog, type Fibre, type LinkConfig, type Polish, type Side } from '../engine';
+import { defaultPolish, NO_EQUIPMENT, type CableConfig, type Catalog, type Fibre, type LinkConfig, type OpticDef, type Polish, type Side } from '../engine';
 import styles from './Builder.module.css';
 import { applyChoice, cordsFor, forFibre, genericMpoFor, linkFibre, opticGroups, opticMisfit, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableOptics, selectedId, setFibre, sideTitle, type OpticSpot, type PickerTarget } from './choices';
 import { frontCount } from './describe';
@@ -51,7 +51,8 @@ export function Builder({ catalog, config, onChange, presets, activePreset, pick
     if (t.what === 'part') {
       if (end.kind === 'mpoOptic') {
         const o = catalog.optics.find((x) => x.id === end.optic)!;
-        return { label: o.label, sub: `MPO optic · ${o.connector}`, review: !o.verified };
+        const sub = o.generic ? `${footprintLabel(o.mpo!.positions, o.mpo!.lanes.length * 2)}, every fibre` : `MPO optic · ${o.connector}`;
+        return { label: o.label, sub, review: !o.verified };
       }
       const c = catalog.cassettes.find((x) => x.id === end.cassette)!;
       const flipped = end.mount === 'inverted' ? ' · Upside down' : '';
@@ -204,6 +205,27 @@ function opticTiles(catalog: Catalog, spot: OpticSpot, config: LinkConfig, t: Pi
   }));
 }
 
+/** The generic MPO equipment port as its own group, or nothing if none fits. */
+function equipmentPortTile(generic: OpticDef | undefined, blurb?: string): TileGroup[] {
+  if (!generic) return [];
+  return [
+    {
+      title: 'Equipment port',
+      tiles: [
+        {
+          id: generic.id,
+          label: generic.label,
+          blurb: blurb ?? generic.blurb,
+          learnMore: generic.learnMore,
+          tag: footprintLabel(generic.mpo!.positions, generic.mpo!.lanes.length * 2),
+          underReview: !generic.verified,
+          picture: <OpticMini optic={generic} />,
+        },
+      ],
+    },
+  ];
+}
+
 function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): { title: string; groups: TileGroup[] } {
   if (t.what === 'trunk') {
     const prints = [...new Set(catalog.trunks.map((x) => x.footprint))];
@@ -269,6 +291,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
             picture: <AdapterMini adapter={a} />,
           })),
         },
+        ...equipmentPortTile(genericMpoFor(catalog, config.cable.trunk)),
         ...opticTiles(catalog, 'end', config, t),
       ],
     };
@@ -298,24 +321,7 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
     return {
       title: `What the ${where} patch cord plugs into`,
       groups: [
-        ...(generic
-          ? [
-              {
-                title: 'Equipment port',
-                tiles: [
-                  {
-                    id: generic.id,
-                    label: generic.label,
-                    blurb: generic.blurb,
-                    learnMore: generic.learnMore,
-                    tag: footprintLabel(generic.mpo!.positions, generic.mpo!.lanes.length * 2),
-                    underReview: !generic.verified,
-                    picture: <OpticMini optic={generic} />,
-                  },
-                ],
-              },
-            ]
-          : []),
+        ...equipmentPortTile(generic),
         ...opticTiles(catalog, 'panel', config, t),
       ],
     };

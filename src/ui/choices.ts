@@ -212,7 +212,12 @@ export function selectedId(config: LinkConfig, t: PickerTarget): string {
 }
 
 export function applyChoice(c: Catalog, config: LinkConfig, t: PickerTarget, id: string): LinkConfig {
-  if (t.what === 'trunk') return { ...config, cable: { ...config.cable, trunk: id } };
+  if (t.what === 'trunk') {
+    // An equipment port straight on the cable follows the cable's size.
+    const resize = (end: EndConfig): EndConfig =>
+      end.kind === 'mpoOptic' && !end.panel && isGeneric(c, end.optic) ? { ...end, optic: genericMpoFor(c, id)?.id ?? end.optic } : end;
+    return { ...config, left: resize(config.left), right: resize(config.right), cable: { ...config.cable, trunk: id } };
+  }
   const end = config[t.side];
   const adapter = panelAdapter(id);
   if (t.what === 'part' && adapter) {
