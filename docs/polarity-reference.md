@@ -785,9 +785,16 @@ All MPO positions are looking into the module receptacle, keyway up. Unless note
 | 800G 2×SR4 / 2×DR4 twin-port OSFP (NVIDIA) | **Two** MPO-12/APC | MMF / SMF | 2×SR4 50 m (NVIDIA MMA4Z00-NS title); 2×DR4 500 m | Each MPO uses the §6.2 lane rule; Type-B crossover cords; 1:2 splitter cords also used\[42\]\[43\] |
 | 800G SR8 single MPO-16 | MPO-16 | MMF | † | Lane rule as MPO-16 above (PARTIAL for exact lane numbering) |
 
-**Lane numbering within the Tx/Rx blocks** (which Tx lane is in which position) differs between figures (QSFP-DD versus some IEEE drafts). Status: PARTIAL. The engine should test by **position sets** (Tx block → Rx block) and not by lane number.
+**Lane numbering within the Tx/Rx blocks** (which Tx lane is in which position) differs between figures (QSFP-DD versus some IEEE drafts). Status: PARTIAL in general. The engine should test by **position sets** (Tx block → Rx block) and not by lane number. **For 800G DR8 / 2×DR4 on MPO-16 it is now VERIFIED (2026-12-07, below).**
 
-- **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). **PARTIAL:** the 2×DR4 lane-to-fibre table is in Juniper's login-only spec PDF and has not been checked.
+- **Naming (added 2026-11-23):** single-MPO-16 singlemode 8 × 100G parts are also sold as "2 × 400GBASE-DR4". Juniper QDD-2X400G-DR4 (740-145102): "QSFP-DD800, 2x400GBASE-DR4, … SMF 500 m, MPO-16 APC receptacle", breakout capable. The site treats it as the same fibre map as 800G DR8 (label "800G DR8 / 2×DR4 · MPO-16"). ~~**PARTIAL:** the 2×DR4 lane-to-fibre table is in Juniper's login-only spec PDF and has not been checked.~~ Superseded by the pinout check below.
+
+- **800G DR8 / 2×DR4 MPO-16 pinout (checked 2026-12-07). Status: VERIFIED.** Key up, looking into the receptacle: **Tx1–Tx8 on positions 1–8, left to right; Rx1–Rx8 on positions 16–9, right to left** (Rx8 on 9, next to Tx8; Rx1 on 16). Lane *k*: Tx = *k*, Rx = 17 − *k*. This is exactly the engine's `parallelLanes(8, 16)`; no change to the map was needed. Sources, all agreeing:
+  1. QSFP-DD MSA MPO-16 one-row receptacle figure (Tx 1–8, Rx 8…1), already cited in §2.5 revision 2.\[38\]
+  2. Juniper, "800G Optical Transceivers and Cables Guide", Connector Types, Figure 6 "MPO-16 Connector" (doc p. 32): "The Tx channels are denoted as Tx1 … Tx8 from left to right … The Rx channels are denoted as Rx1 … Rx8 from right to left." Juniper sells the QDD-2X400G-DR4 (MPO-16 APC), so this is the 2×DR4 vendor's own drawing.\[60\]
+  3. Asterfusion "800G QSFP-DD DR8 MPO-16 APC SMF 500m" datasheet, "Optical Interface Lanes and Assignment", Figure 6 "Optical Receptacle and Channel Orientation": key up, TX 1 2 3 4 5 6 7 8 then RX 8 7 6 5 4 3 2 1 across the row.\[61\]
+  The IEEE 802.3df DR8 text (Tx in the leftmost eight positions) agrees at the block level.\[39\]
+- **2×DR4 port split. Status: PARTIAL.** When the module runs as 2 × 400G, the first 400G port uses lanes 1–4 (positions 1–4 and 13–16) and the second lanes 5–8 (positions 5–8 and 9–12). Basis: the QSFP-DD MSA rule that Tx1–Tx4 feed port 1 on dual-port MDIs (§6.4, Table 15) and a third-party breakout guide ("An MPO-16 to 2xMPO-12 breakout cable routes lanes 1–4 to one MPO-12 connector and lanes 5–8 to the other").\[62\] Neither pinout above labels the 400G ports. The engine does not depend on it: it traces each lane, and with lane *k* paired as *k* / 17 − *k* each half stays in its own block of fibres over a Type B 16F cable (test in `mpo16.test.ts`). Not found: the Cisco and Arista 800G MPO-16 pinouts (their parts checked here are twin MPO-12), and Juniper's per-part spec PDF (login only).
 
 ### 6.4 Dual CS / SN / MDC multi-port optics (QSFP-DD MSA Table 15)
 **Status:** VERIFIED for the port grouping (QSFP-DD MSA Rev 7.1 Table 15; Cisco and Arista use these MSAs).\[38\] The per-port Tx/Rx position follows the duplex convention (PARTIAL).
@@ -1044,7 +1051,7 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 | 7 | Corning "Universal" wiring | Unchanged; not modelled |
 | 8 | Harness leg labelling | Leg/position mapping VERIFIED; A/B ferrule convention not standardised (§5.4) |
 | 9 | Duplex Tx side; SN/MDC | Tx-left VERIFIED for QSFP family, PARTIAL for SFP (§6.6). SN/MDC out of v1 scope |
-| 10 | MPO-16 lane numbering inside Tx/Rx blocks | Unchanged; test by position sets |
+| 10 | MPO-16 lane numbering inside Tx/Rx blocks | **Resolved for 800G DR8 / 2×DR4:** VERIFIED (§6.3, 2026-12-07). SR8 parts still tested by position sets |
 | 11 | Reaches † | Most re-verified (§6.7); remaining † listed there |
 | 12 | Colours | 13–16 VERIFIED; fibre 20 tracer still PARTIAL (§10) |
 | 13 | A-to-B terminology | **Resolved:** label "A-to-B (standard)" with tooltip |
@@ -1141,6 +1148,9 @@ Recommendation: default to TIA-598-D's black with white tracer, accept yellow as
 57. [Fiber Optic Color Code Chart (TIA-598)](https://www.dysfiber.com/blog/cable-selection/fiber-optic-color-code)
 58. [What is MTP®/MPO Fiber Polarity?](https://community.fs.com/blog/mtp%C2%AEmpo-polarity.html)
 59. [Recent changes to ANSI/TIA-569-E and ANSI/TIA-568.3-E Standards](https://www.dintek.com.tw/index.php/dintek-articles/recent-changes-to-ansi-tia-569-e-and-ansi-tia-568-3-e-standards)
+60. [Juniper 800G Optical Transceivers and Cables Guide (PDF), Connector Types, Figure 6](https://networkingdocs.hpe.com/documentation/us/en/hardware/800g-optics-cables-guide/800g-optics-cables-guide.pdf)
+61. [Asterfusion 800G QSFP-DD DR8 MPO-16 APC SMF 500m datasheet, Figure 6](https://cloudswit.ch/wp-content/uploads/2025/03/Datasheet-OT-800G-QDD-DR8.pdf)
+62. [Vitex, "800G Breakout Guide: Split One Port Into 2×400G, 4×200G, 8×100G" (third party, corroboration only)](https://www.vitextech.com/blogs/blog/800g-breakout-configuration-guide-how-to-split-one-port-into-many)
 
 ### Revision 2 sources (titles only; URLs pending citation pass)
 - QSFP-DD MSA, QSFP-DD Hardware Specification Rev 7.0 (§5.2, §5.2.1, Figure 15, Table 15)
