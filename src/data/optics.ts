@@ -745,7 +745,8 @@ export const optics: readonly OpticDef[] = [
     blurb: 'OSFP / QSFP-DD800 800GBASE-DR8 or 2 × 400GBASE-DR4 on one MPO-16 APC. Singlemode: Tx on 1–8, Rx on 9–16. 8 × 100G PAM4.',
     learnMore:
       'Also sold as "QSFP-DD800 2x400GBASE-DR4, MPO-16 APC" (e.g. Juniper QDD-2X400G-DR4): same fibres, the switch just runs it ' +
-      'as two 400G ports instead of one 800G port (lanes 1–4 are the first 400G port, lanes 5–8 the second). Breaks out to eight 100G DR or FR1 optics. Through a Type B trunk and a universal-style module, ' +
+      'as two 400G ports instead of one 800G port (lanes 1–4 are the first 400G port, lanes 5–8 the second). Lane order checked against vendor pinouts (2026-12-07): Tx1–Tx8 on fibres 1–8 left to right, ' +
+      'Rx1–Rx8 on fibres 16–9 right to left, key up. Breaks out to eight 100G DR or FR1 optics. Through a Type B trunk and a universal-style module, ' +
       'the breakout needs A-to-A cords, the same as SR4 breakout.',
     formFactor: 'OSFP / QSFP-DD800',
     standard: '800GBASE-DR8 (IEEE 802.3df Cl. 124)',
@@ -769,7 +770,7 @@ export const optics: readonly OpticDef[] = [
       },
     ],
     inV1: true,
-    source: 'polarity-reference §6.3 (lane pairing: QSFP-DD MSA, Juniper 800G guide; APC: Cisco, Arista), §6.7, §3-3',
+    source: 'polarity-reference §6.3 (MPO-16 lane order VERIFIED for DR8 / 2×DR4: QSFP-DD MSA, Juniper 800G guide Fig. 6, Asterfusion DR8 datasheet Fig. 6; APC: Cisco, Arista), §6.7, §3-3',
     verified: true,
     status: 'VERIFIED',
   },
