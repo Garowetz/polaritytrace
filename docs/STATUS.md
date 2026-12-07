@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-27. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
+Updated 2026-12-07. Read this first when starting a new session, then `CLAUDE.md` and `docs/polarity-reference.md`.
 
 ## Where we are
 
@@ -18,6 +18,7 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 ## What the site does today
 
 - **Build the link:** End A, the MPO cable and End B are picked independently. Each end is a module (with front polish, patch cords and what it plugs into), an MPO optic, or an MPO adapter panel with an MPO patch cord to an MPO optic (TIA parallel Methods A, B and C; key-up/key-up is greyed out on APC). Behind a panel the cord can plug into a generic MPO equipment port (`generic-mpo-*`, sized to the cord) to show every fibre as a channel. An Examples menu holds the presets, including the "common mistake" ones.
+- **Fibre type (added 2026-12-07):** a Singlemode / Multimode switch sits above the End A, MPO cable and End B cards and sets the whole link (it moved out of the cable card). The optic lists in the pickers only show optics of that type; generic ports show in both. Switching swaps any optic of the other type for its counterpart (10G LR ↔ 10G SR, PSM4 ↔ SR4, DR4 ↔ SR4, DR8 ↔ SR8) or a generic port when there is none; an SR10 plugged straight into the cable has no singlemode counterpart and stays, with the check saying why. Modules, cables and cords are not fibre-specific in the data, so they are not filtered.
 - **Picker cards:** each part opens a card of picture tiles; tapping a part in the drawing opens its card. The module picker shows the fibre count as a bold badge and groups modules: Most used (Type A, U1, U1 8F), MPO-16 and MPO-24, then other and vendor-specific (Type B cassette is there). "How it is mounted" (Right way up / Upside down) sits at the top of the module picker; the End card shows "· Upside down" when set.
 - **The drawing:** every fibre in TIA-598 colours; hover or tap a fibre or port number to follow its path. Horizontal on desktop, vertical and centred on phones, with the key notes either side. Short labels on the drawing (`12F · Singlemode`, `MPO-12 · 12F`, `LC to LC`); full specs live in the parts list. Opens in lab (dark) mode.
 - **Follow the light:** Play steps through the link with captions; ‹ › move one step. On phones the step box sits above the drawing, and a fixed-height floating bar appears at the bottom while stepping.
