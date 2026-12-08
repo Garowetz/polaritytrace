@@ -5,6 +5,7 @@ import styles from './Builder.module.css';
 import { applyChoice, cordsFor, forFibre, genericMpoFor, linkFibre, opticGroups, opticMisfit, PANEL_TILE, panelCordsFor, pickableCassettes, pickableEquipment, pickableOptics, selectedId, setFibre, sideTitle, type OpticSpot, type PickerTarget } from './choices';
 import { frontCount } from './describe';
 import { AdapterMini, CassetteMini, CordMini, NoneMini, OpticMini, TrunkMini } from './MiniDiagram';
+import { lastUsedGroup, readRecent, rememberPick } from './lastUsed';
 import { Picker, type TileGroup } from './Picker';
 
 // Three independent parts: End A, the MPO cable, End B. Each part opens a
@@ -168,7 +169,11 @@ export function Builder({ catalog, config, onChange, presets, activePreset, pick
           {...pickerContent(catalog, config, picker)}
           extra={picker.what === 'part' ? mountSetting(picker.side) : undefined}
           selected={selectedId(config, picker)}
-          onPick={(id) => onChange(applyChoice(catalog, config, picker, id))}
+          onPick={(id) => {
+            // Remembered in this browser for the Last used section.
+            if (picker.what === 'part') rememberPick('part', id);
+            onChange(applyChoice(catalog, config, picker, id));
+          }}
           onClose={() => onPicker(null)}
         />
       )}
@@ -249,52 +254,50 @@ function pickerContent(catalog: Catalog, config: LinkConfig, t: PickerTarget): {
   }
   const where = sideTitle(t.side);
   if (t.what === 'part') {
-    return {
-      title: `Choose ${where}`,
-      groups: [
-        ...CASSETTE_GROUPS.map((g, i) => ({
-          title: g.title,
-          tiles: pickableCassettes(catalog)
-            // Anything not named in a group lands in the last one.
-            .filter((x) => g.ids.includes(x.id) || (i === CASSETTE_GROUPS.length - 1 && !CASSETTE_GROUPS.some((h) => h.ids.includes(x.id))))
-            .sort((x, y) => rank(g.ids, x.id) - rank(g.ids, y.id))
-            .map((x) => ({
-              id: x.id,
-              label: x.label,
-              blurb: x.blurb,
-              learnMore: x.learnMore,
-              badge: `${x.litPositions.length}F`,
-              tag: `${footprintLabel(x.positions, x.litPositions.length)} rear → ${frontCount(x)} × ${x.frontConnector} front`,
-              underReview: !x.verified,
-              picture: <CassetteMini cassette={x} />,
-            })),
-        })),
-        {
-          title: 'MPO adapter panel, with a patch cord to an MPO optic',
-          tiles: (['A', 'B'] as const).map((a) => ({
-            id: PANEL_TILE[a],
-            label: adapterName(a),
-            blurb:
-              a === 'A'
-                ? 'Joins the cable to an MPO patch cord that runs to an MPO optic. Position 1 meets position 1. Works on APC and UPC.'
-                : 'Joins the cable to an MPO patch cord that runs to an MPO optic. Position 1 meets position 12. UPC only: APC angles cannot mate key-up/key-up.',
-            learnMore:
-              a === 'A'
-                ? 'Used in TIA Methods A and C for parallel optics. In Method A, one end needs a Type B patch cord.'
-                : 'Used in TIA Method B for parallel optics, with Type B patch cords and a Type B trunk. Multimode flat polish only.',
-            tag: a === 'A' ? 'TIA Methods A and C' : 'TIA Method B · UPC only',
-            underReview: false,
-            disabled:
-              a === 'B' && (config.cable.polish ?? defaultPolish(config.cable.fibre ?? 'SMF')) === 'APC'
-                ? 'Not on this cable: it is APC. Switch the cable to UPC to use it.'
-                : undefined,
-            picture: <AdapterMini adapter={a} />,
+    const groups: TileGroup[] = [
+      ...CASSETTE_GROUPS.map((g, i) => ({
+        title: g.title,
+        tiles: pickableCassettes(catalog)
+          // Anything not named in a group lands in the last one.
+          .filter((x) => g.ids.includes(x.id) || (i === CASSETTE_GROUPS.length - 1 && !CASSETTE_GROUPS.some((h) => h.ids.includes(x.id))))
+          .sort((x, y) => rank(g.ids, x.id) - rank(g.ids, y.id))
+          .map((x) => ({
+            id: x.id,
+            label: x.label,
+            blurb: x.blurb,
+            learnMore: x.learnMore,
+            badge: `${x.litPositions.length}F`,
+            tag: `${footprintLabel(x.positions, x.litPositions.length)} rear → ${frontCount(x)} × ${x.frontConnector} front`,
+            underReview: !x.verified,
+            picture: <CassetteMini cassette={x} />,
           })),
-        },
-        ...equipmentPortTile(genericMpoFor(catalog, config.cable.trunk)),
-        ...opticTiles(catalog, 'end', config, t),
-      ],
-    };
+      })),
+      {
+        title: 'MPO adapter panel, with a patch cord to an MPO optic',
+        tiles: (['A', 'B'] as const).map((a) => ({
+          id: PANEL_TILE[a],
+          label: adapterName(a),
+          blurb:
+            a === 'A'
+              ? 'Joins the cable to an MPO patch cord that runs to an MPO optic. Position 1 meets position 1. Works on APC and UPC.'
+              : 'Joins the cable to an MPO patch cord that runs to an MPO optic. Position 1 meets position 12. UPC only: APC angles cannot mate key-up/key-up.',
+          learnMore:
+            a === 'A'
+              ? 'Used in TIA Methods A and C for parallel optics. In Method A, one end needs a Type B patch cord.'
+              : 'Used in TIA Method B for parallel optics, with Type B patch cords and a Type B trunk. Multimode flat polish only.',
+          tag: a === 'A' ? 'TIA Methods A and C' : 'TIA Method B · UPC only',
+          underReview: false,
+          disabled:
+            a === 'B' && (config.cable.polish ?? defaultPolish(config.cable.fibre ?? 'SMF')) === 'APC'
+              ? 'Not on this cable: it is APC. Switch the cable to UPC to use it.'
+              : undefined,
+          picture: <AdapterMini adapter={a} />,
+        })),
+      },
+      ...equipmentPortTile(genericMpoFor(catalog, config.cable.trunk)),
+      ...opticTiles(catalog, 'end', config, t),
+    ];
+    return { title: `Choose ${where}`, groups: [lastUsedGroup(readRecent('part'), groups), ...groups] };
   }
   const end = config[t.side];
   if (end.kind === 'mpoOptic' && end.panel) {
