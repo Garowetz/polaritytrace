@@ -4,7 +4,7 @@ Updated 2026-12-07. Read this first when starting a new session, then `CLAUDE.md
 
 ## Where we are
 
-Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happens on `dev`; `main` is updated only when the owner says "publish". Last publish: 2026-12-07 (PRs 1 to 7 via `integration/dec7`: one optic list grouped by speed, Singlemode / Multimode switch, parts audit and 800G DR8 pinout, 8F distribution module = U1 8F VERIFIED, connector 1 on the left of every module, SR4 breakout with standard A-to-B cords, optic Tx/Rx tags, Parts list link out of the footer).
+Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happens on `dev`; `main` is updated only when the owner says "publish". Last publish: 2026-12-08 (PRs 8 to 10: theme and fibre type remembered in the browser, saved pictures and PDFs named after the link's parts, Last used section in the End picker). Before that: 2026-12-07 (PRs 1 to 7 via `integration/dec7`: one optic list grouped by speed, Singlemode / Multimode switch, parts audit and 800G DR8 pinout, 8F distribution module = U1 8F VERIFIED, connector 1 on the left of every module, SR4 breakout with standard A-to-B cords, optic Tx/Rx tags, Parts list link out of the footer).
 
 | Step | What | State |
 |---|---|---|
@@ -36,7 +36,7 @@ Live site: https://garowetz.github.io/polaritytrace/ (branch `main`). Work happe
 - **Parts review page:** `parts.html`, no longer linked from the main page (footer link removed 2026-12-07; open it by its address), hidden from search engines. Every part from the data in four numbered sections (1 Modules, 2 Equipment, 3 MPO cables, 4 Patch cords), each part with a reference (1A …), facts, status, source and numbered review points (1A-1 …), plus one list of all points. Content in `src/review/parts.ts` (tested); extra points per part in its `NOTES`. Letters shift if a part is added.
 - **One optic list (2026-12-07):** the End card and both Plugged into cards show the same list of every optic, duplex LC and MPO, grouped by speed (10G and 25G, 40G and 50G, 100G, 200G and 400G, 800G), multimode before singlemode in each group. An optic that cannot go in that spot stays in the list greyed out with a plain reason (e.g. an MPO optic under a module's Plugged into). Every card also has an "Equipment port" group: on the End card it is the generic MPO port straight on the cable, sized to the cable (and resized when the cable changes). Built by `opticGroups` and `opticMisfit` in `src/ui/choices.ts` (tested); empty groups drop out, ready for a Singlemode/Multimode filter.
 - **800G DR8 / 2×DR4 pinout checked (2026-12-07):** the MPO-16 lane order (Tx1–8 on fibres 1–8, Rx1–8 on 16–9, key up) matches the Juniper 800G optics guide, an Asterfusion DR8 datasheet and the QSFP-DD MSA. The optic is now VERIFIED (no longer "under review"); the engine map did not change. Which fibres make up each 400G port in 2 × 400G mode is PARTIAL and noted in reference §6.3.
-- **Tests:** 307 engine, data and UI-logic tests, all passing.
+- **Tests:** 317 engine, data and UI-logic tests, all passing.
 
 - **Audit of PARTIAL parts (2026-12-07):** every PARTIAL/UNVERIFIED optic, cable and module checked against public sources; no fibre map was wrong. 400G SR8 and 800G DR8 / 2×DR4 now VERIFIED (MPO-16 lane k = k and 17−k, Juniper 800G guide; IEEE defers to QSFP-DD); 800G SR8 UNVERIFIED → PARTIAL (APC seen on VR8 parts). SR10 checked on all ten lanes. Results table in reference §11a.
 
